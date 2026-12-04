@@ -17,8 +17,6 @@ Markup Shorthands: css no, markdown yes
 urlPrefix: https://w3c.github.io/performance-timeline/; spec: PERFORMANCE-TIMELINE-2;
     type: dfn; url: #dfn-queue-a-performanceentry; text: queue the PerformanceEntry;
 urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
-    type: dfn; url: #paint-timing-info; text: paint timing info;
-    type: dfn; for: PaintTimingMixin; url: #painttimingmixin-paint-timing-info; text: paint timing info;
     type: dfn; url: #exposed-for-paint-timing; text: exposed for paint timing;
     type: dfn; url: #pending-image-record; text: pending image record;
     type: dfn; for: pending image record; url: #pending-image-record-element; text: element;
@@ -234,17 +232,17 @@ This specification defines an internal data structure used by the processing mod
 
 <div dfn-for="Container Timing Record">
 A <dfn export>Container Timing Record</dfn> has these associated concepts:
-* A <dfn>paintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=].
+* A <dfn>paintTimingInfo</dfn> which is a [=/paint timing info=].
 * An <dfn>identifier</dfn> which is a {{DOMString}}.
 * A <dfn>paintedRegion</dfn> which is a [=painted region=], initially empty.
-* A <dfn>lastNewPaintedAreaPaintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=], initially unset.
+* A <dfn>lastNewPaintedAreaPaintTimingInfo</dfn> which is a [=/paint timing info=], initially unset.
 * A <dfn>lastNewPaintedAreaElement</dfn> which is an {{HTMLElement}} or null, initially null.
 * A <dfn>lastNewPaintedAreaSize</dfn> which is a number, initially 0.
 * A <dfn>hasPendingChanges</dfn> which is a boolean, initially false.
     </div>
 
 <div algorithm="create a container timing record">
-To <dfn>create a Container Timing Record</dfn> given a [=PaintTimingMixin/paint timing info=] |paintTimingInfo| and a {{DOMString}} |identifier|, perform the following steps:
+To <dfn>create a Container Timing Record</dfn> given a [=/paint timing info=] |paintTimingInfo| and a {{DOMString}} |identifier|, perform the following steps:
 
 1. Let |record| be a new [=Container Timing Record=].
 2. Set |record|'s [=Container Timing Record/paintTimingInfo=] to |paintTimingInfo|.
@@ -291,7 +289,7 @@ Handle Element Painted for Container Timing {#handle-element-painted}
 ----------------------------------------------------------------------
 
 <div algorithm="handle element painted for container timing">
-When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, and a {{DOMRectReadOnly}} |intersectionRect|, perform the following steps:
+When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, and a {{DOMRectReadOnly}} |intersectionRect|, perform the following steps:
 
 1. Let |window| be |document|'s [=relevant global object=].
 2. If either of |window|'s [=Window/has dispatched scroll event=] or [=Window/has dispatched input event=] is true, return.
@@ -374,7 +372,7 @@ Maybe Update Last New Painted Area {#maybe-update-last-new-painted-area}
 -----------------------------------
 
 <div algorithm="maybe update last new painted area">
-To <dfn>maybe update the last new painted area</dfn> for a [=Container Timing Record=] |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, and a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, perform the following steps:
+To <dfn>maybe update the last new painted area</dfn> for a [=Container Timing Record=] |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, and a [=/paint timing info=] |paintTimingInfo|, perform the following steps:
 
 1. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
 2. If |paintedRegion| fully contains |enclosingRect|, return.
