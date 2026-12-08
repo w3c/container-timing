@@ -43,7 +43,7 @@ _Note: This API plans to go to [Origin Trial](./ORIGIN_TRIAL.md) during Chrome m
 The Container Timing API enables monitoring when annotated sections of the DOM are displayed on screen and have finished their initial paint.
 A developer will have the ability to mark subsections of the DOM with the `containertiming` attribute (similar to `elementtiming` for the [Element Timing API](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceElementTiming)) and receive performance entries when that section has been painted for the first time. This API will allow developers to measure the timing of various components in their pages.
 
-Unlike with Element Timing, it is not possible for the renderer to know when a section of the DOM has finished painting (there could be future changes, asynchronous requests for new images, slow loading buttons, etc.). This API will produce [`PerformanceEntry`](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceEntry) objects when there has been an update to the `containertiming` region. Updates are defined as paints in new areas as-yet unpainted, these entries will have details such as "How much has painted since last time", "which element was the last to paint" and "what is the total area of paints so far".
+Unlike with Element Timing, it is not possible for the renderer to know when a section of the DOM has finished painting (there could be future changes, asynchronous requests for new images, slow loading buttons, etc.). This API will produce [`PerformanceEntry`](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceEntry) objects when there has been an update to the `containertiming` region. Updates are defined as paints in new areas as-yet unpainted, these entries will have details such as "what is the largest element newly painted in this update", "what is the container's largest contentful paint so far" and "what is the total area of paints so far".
 
 See also: https://blogs.igalia.com/dape/2026/02/10/container-timing-measuring-web-components-performance/
 
@@ -105,16 +105,96 @@ This is the preferred method of annotating container roots, as it gives develope
 
 ### PerformanceContainerTiming
 
-We now describe precisely what information is exposed via the WebPerf API. The PerformanceContainerTiming IDL attributes are defined as followed:
+We now describe precisely what information is exposed via the WebPerf API:
+
+```webidl
+[Exposed=Window]
+interface PerformanceContainerTiming : PerformanceEntry {
+  readonly attribute DOMString identifier;
+  readonly attribute Element? rootElement;
+  readonly attribute unsigned long long size;
+
+  // Largest element newly painted in this update (raw painted area, no LCP heuristics)
+  readonly attribute ContentfulPaint largestNewElementPaint;
+
+  // Overall LCP candidate for this container so far (true LCP semantics and heuristics)
+  readonly attribute LargestContentfulPaint? largestContentfulPaint;
+
+  // The container's first contentful paint
+  readonly attribute PerformancePaintTiming firstContentfulPaint;
+
+  [Default] object toJSON();
+};
+PerformanceContainerTiming includes PaintTimingMixin;
+```
 
 - `entryType`: `"container"`
 - `startTime`: A [DOMHighResTimeStamp](https://developer.mozilla.org/en-US/docs/Web/API/DOMHighResTimeStamp) of the latest container paint time
-- `identifier`: The value of the element's containertiming attribute (empty string if it does not have it)
-- `intersectionRect`: The bounding box of all paints accumulated so far within this container
-- `size`: The size of the combined region painted (so far) within this container
-- `firstRenderTime`: A [DOMHighResTimeStamp](https://developer.mozilla.org/en-US/docs/Web/API/DOMHighResTimeStamp) of the first paint time for this container
-- `duration`: A [DOMHighResTimeStamp](https://developer.mozilla.org/en-US/docs/Web/API/DOMHighResTimeStamp) set to 0
-- `lastPaintedElement`: A [HTMLElement](https://html.spec.whatwg.org/multipage/dom.html#htmlelement) set to the last painted element (this may need to be a set of elements painted)
+- `duration`: Always `0`
+- `identifier`: The value of the element's `containertiming` attribute (empty string if it does not have it)
+- `rootElement`: The container root, or `null` if it is no longer connected
+- `size`: The area of the combined region painted so far within this container. This is computed from the raw, viewport-clipped `intersectionRect` of each contentful paint, _not_ from LCP's effective visual size, so every eligible paint counts towards it.
+- `largestNewElementPaint`: The element that contributed the largest newly painted area in this update, as a [`ContentfulPaint`](#contentfulpaint). This uses raw intersection areas and none of the LCP heuristics. It is non-nullable, because an entry is only emitted when the painted region grows. Replaces `lastPaintedElement`.
+- `largestContentfulPaint`: The container's overall largest contentful paint candidate so far, as a [`LargestContentfulPaint`](https://w3c.github.io/largest-contentful-paint/#sec-largest-contentful-paint-interface). This uses real LCP semantics and heuristics (effective visual size, low-entropy images, full-viewport exclusion, upscaling penalty, and so on). Putting `containertiming` on `<body>` should give the same value as page-level LCP. It is nullable, because the container region counts paints that LCP ignores: a container that has only painted a low-entropy placeholder or a full-viewport background has no LCP candidate yet.
+- `firstContentfulPaint`: A [`PerformancePaintTiming`](https://developer.mozilla.org/en-US/docs/Web/API/PerformancePaintTiming) named `"first-contentful-paint"` for the container's first contentful paint. It stays the same for a given container root. Replaces `firstRenderTime`.
+
+The nested `ContentfulPaint`, `LargestContentfulPaint` and `PerformancePaintTiming` objects are never queued to the performance timeline themselves; they only exist as attributes of a container entry (the same pattern as `InteractionContentfulPaint`).
+
+`intersectionRect` has been removed from the entry, as there was no direct use case for it. It can be added back later if one comes up.
+
+#### ContentfulPaint
+
+`largestNewElementPaint` needs the per-element data that Element Timing exposes, but without Element Timing. Reusing `PerformanceElementTiming` would mean engines that don't ship Element Timing (such as Firefox) would have to expose that interface. That would break feature detection (`"PerformanceElementTiming" in window`), and its `identifier` and `entryType: "element"` mean nothing in this context. Instead we define a small dedicated interface:
+
+```webidl
+[Exposed=Window]
+interface ContentfulPaint : PerformanceEntry {
+  readonly attribute DOMHighResTimeStamp loadTime;
+  readonly attribute unsigned long long size;
+  readonly attribute unsigned long naturalWidth;
+  readonly attribute unsigned long naturalHeight;
+  readonly attribute DOMString id;
+  readonly attribute Element? element;
+  readonly attribute DOMString url;
+  [Default] object toJSON();
+};
+ContentfulPaint includes PaintTimingMixin;
+```
+
+- `paintTime` / `presentationTime`: When the element was painted and presented, from `PaintTimingMixin`. `startTime` is the presentation time, or the paint time if the browser doesn't support presentation time. There is no separate `renderTime`, since the mixin covers it.
+- `size`: The area of the element's raw, viewport-clipped painted rect
+- `naturalWidth` / `naturalHeight`: The image's intrinsic size, or `0` for text
+- `url`: The image's request URL, or empty string for text
+- `loadTime`: When the image finished loading, or `0` for text
+- `id` / `element`: The element's ID and the element itself (`null` if it is no longer connected)
+
+There is no `intersectionRect`, as there is no direct use case for it yet; it can be added later if one comes up. This does not depend on the `elementtiming` attribute, its algorithms, or the `"element"` entry type. Later, this could become a shared base for the contentful paint entries, which already have most of these fields in common (for example `LargestContentfulPaint`). The name is still open (see [#78](https://github.com/w3c/container-timing/issues/78)).
+
+### Getting the latest entry without an observer
+
+A container root can be asked for its latest entry directly:
+
+```webidl
+partial interface Element {
+  // null unless this is a container root with recorded paints
+  PerformanceContainerTiming? getContainerTiming();
+};
+```
+
+This means scripts that load late, or analytics code that only needs the final value, don't have to set up a `PerformanceObserver`. A common use is to send the latest timing when the page is hidden:
+
+```js
+addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "hidden") return;
+  const roots = document.querySelectorAll("[containertiming]");
+  const report = [...roots].map((root) => root.getContainerTiming());
+  navigator.sendBeacon("/rum", JSON.stringify(report));
+});
+```
+
+Call it before the element is removed; afterwards it returns `null`. This follows the same pattern as `PerformanceSoftNavigation.getLargestInteractionContentfulPaint()`.
+
+Along with this, the timeline buffers only one entry per container root, and that entry is replaced each time the container updates. Today each paint adds a new entry up to a limit. With one entry per root, memory grows with the number of roots, not the number of paints.
 
 ### Ignoring parts of the DOM
 
@@ -232,7 +312,9 @@ Finally, tracking of all rectangles in userspace may not be as efficient as the 
 - Setting the `containertiming` attribute far up the tree could cause a lot of processing. As the depth is infinite, we may need to have some limit or default depth set.
 - ~~We will want to add some way for developers to ignore certain blocks of elements without using an inner container (which would degrade performance).~~
 - ~~As most developers will be using this for startup metrics (similar to LCP), do we want to offer an option to stop tracking on user input?~~ Resolved: container timing stops recording once the user scrolls or interacts with the page.
-- As the browser paints in batches, lastPaintedElement may need to be an array of elements.
+- ~~As the browser paints in batches, lastPaintedElement may need to be an array of elements.~~ Replaced by `largestNewElementPaint`, the element with the largest newly painted area in an update (selection rule still being finalized in [#53](https://github.com/w3c/container-timing/issues/53) / [#89](https://github.com/w3c/container-timing/issues/89)).
+- Which paints count? Should an element be reported once (as in Element Timing), or should repaints, layout shifts and transforms into new areas also grow the painted region ([#72](https://github.com/w3c/container-timing/issues/72))?
+- Should a new `largestContentfulPaint` candidate that doesn't grow the painted region (for example, a real image replacing a same-sized placeholder) emit an entry?
 
 ## W3C Specification Meetings
 
