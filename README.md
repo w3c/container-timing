@@ -1,7 +1,5 @@
 # Container Timing: Explainer
 
-_Note: This API plans to go to [Origin Trial](./ORIGIN_TRIAL.md) during Chrome m148-153, please try it out!_
-
 ## Authors
 
 - Jason Williams (Bloomberg)
@@ -349,7 +347,7 @@ TPAC 2025:
 ## Standards Positions
 
 - Chromium: Implemented behind flag in Canary and Beta
-- Firefox: [Waiting on response](https://github.com/mozilla/standards-positions/issues/1155)
+- Firefox: [Positive](https://github.com/mozilla/standards-positions/issues/1155)
 - Webkit: [Waiting on response](https://github.com/WebKit/standards-positions/issues/442)
 
 ## Glossary
