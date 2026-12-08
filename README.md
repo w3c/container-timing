@@ -149,7 +149,6 @@ The nested `ContentfulPaint`, `LargestContentfulPaint` and `PerformancePaintTimi
 ```webidl
 [Exposed=Window]
 interface ContentfulPaint : PerformanceEntry {
-  readonly attribute DOMHighResTimeStamp renderTime;
   readonly attribute DOMHighResTimeStamp loadTime;
   readonly attribute unsigned long long size;
   readonly attribute unsigned long naturalWidth;
@@ -162,6 +161,7 @@ interface ContentfulPaint : PerformanceEntry {
 ContentfulPaint includes PaintTimingMixin;
 ```
 
+- `paintTime` / `presentationTime`: When the element was painted and presented, from `PaintTimingMixin`. `startTime` is the presentation time, or the paint time if the browser doesn't support presentation time. There is no separate `renderTime`, since the mixin covers it.
 - `size`: The area of the element's raw, viewport-clipped painted rect
 - `naturalWidth` / `naturalHeight`: The image's intrinsic size, or `0` for text
 - `url`: The image's request URL, or empty string for text
