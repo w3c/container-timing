@@ -114,7 +114,7 @@ interface PerformanceContainerTiming : PerformanceEntry {
   readonly attribute Element? rootElement;
   readonly attribute unsigned long long size;
 
-  // Largest element newly painted in this update (raw intersectionRect, no LCP heuristics)
+  // Largest element newly painted in this update (raw painted area, no LCP heuristics)
   readonly attribute ContentfulPaint largestNewElementPaint;
 
   // Overall LCP candidate for this container so far (true LCP semantics and heuristics)
@@ -140,7 +140,7 @@ PerformanceContainerTiming includes PaintTimingMixin;
 
 The nested `ContentfulPaint`, `LargestContentfulPaint` and `PerformancePaintTiming` objects are never queued to the performance timeline themselves; they only exist as attributes of a container entry (the same pattern as `InteractionContentfulPaint`).
 
-`intersectionRect` has been removed from the entry, since `size` and `largestNewElementPaint` cover what it was used for.
+`intersectionRect` has been removed from the entry, as there was no direct use case for it. It can be added back later if one comes up.
 
 #### ContentfulPaint
 
@@ -151,7 +151,6 @@ The nested `ContentfulPaint`, `LargestContentfulPaint` and `PerformancePaintTimi
 interface ContentfulPaint : PerformanceEntry {
   readonly attribute DOMHighResTimeStamp renderTime;
   readonly attribute DOMHighResTimeStamp loadTime;
-  readonly attribute DOMRectReadOnly intersectionRect;
   readonly attribute unsigned long long size;
   readonly attribute unsigned long naturalWidth;
   readonly attribute unsigned long naturalHeight;
@@ -163,13 +162,13 @@ interface ContentfulPaint : PerformanceEntry {
 ContentfulPaint includes PaintTimingMixin;
 ```
 
-- `intersectionRect` / `size`: The element's raw, viewport-clipped painted rect and its area
+- `size`: The area of the element's raw, viewport-clipped painted rect
 - `naturalWidth` / `naturalHeight`: The image's intrinsic size, or `0` for text
 - `url`: The image's request URL, or empty string for text
 - `loadTime`: When the image finished loading, or `0` for text
 - `id` / `element`: The element's ID and the element itself (`null` if it is no longer connected)
 
-This does not depend on the `elementtiming` attribute, its algorithms, or the `"element"` entry type. Later, this could become a shared base for the contentful paint entries, which already have most of these fields in common (for example `LargestContentfulPaint`). The name is still open (see [#78](https://github.com/w3c/container-timing/issues/78)).
+There is no `intersectionRect`, as there is no direct use case for it yet; it can be added later if one comes up. This does not depend on the `elementtiming` attribute, its algorithms, or the `"element"` entry type. Later, this could become a shared base for the contentful paint entries, which already have most of these fields in common (for example `LargestContentfulPaint`). The name is still open (see [#78](https://github.com/w3c/container-timing/issues/78)).
 
 ### Getting the latest entry without an observer
 
