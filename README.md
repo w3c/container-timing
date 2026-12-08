@@ -1,7 +1,5 @@
 # Container Timing: Explainer
 
-_Note: This API plans to go to [Origin Trial](./ORIGIN_TRIAL.md) during Chrome m148-153, please try it out!_
-
 ## Authors
 
 - Jason Williams (Bloomberg)
@@ -216,38 +214,6 @@ If you want wish to ignore parts of the DOM tree you are monitoring, you can add
   <img alt="Diagram showing the life cycle of events when the container is being painted." src="./docs/img/life-cycle-light.svg">
 </picture>
 
-```mermaid
-graph LR
-  classDef note fill:none,stroke:none,color:#ddd,font-size:14px
-  classDef gray fill:#2a2a2a,stroke:#555,color:#bbb
-  classDef green fill:#2e6f2e,stroke:#1f4d1f,color:#fff
-
-  %% Annotations
-  N1["Only elements directly inside 'wrap' are counted for paint timing"]:::note --> A
-  N2["These elements are ignored and not counted towards any perf entries"]:::note --> I
-
-  %% Containers
-  subgraph W[&lt;..containertiming=wrap /&gt;]
-    direction LR
-
-    A[elm]:::green
-    B[elm]:::green
-
-    subgraph I[<..containertimingignore>]
-      direction TB
-
-        I1[elm]:::gray
-        I2[elm]:::gray
-        I3[elm]:::gray
-        I4[elm]:::gray
-
-
-    end
-  end
-
-style I stroke-dasharray: 5
-```
-
 ## Security and Privacy
 
 The cross-frame boundary is not breached: elements belonging to iframes are not exposed to the parent frames. No timing information is passed to the parent frame unless the developer themselves explicitly passes information via postMessage.
@@ -346,10 +312,14 @@ TPAC 2025:
 
 - [Minutes](https://docs.google.com/document/d/1EbG3VL27YlzQj8bnWVRI-OUHm6WcUowYoxjYOu4RlXM/edit?tab=t.0#heading=h.lmryijwx1ur8)
 
+TPAC 2026:
+
+- [Recording](https://www.youtube.com/watch?v=5QVRbvzqrNU)
+
 ## Standards Positions
 
-- Chromium: Implemented behind flag in Canary and Beta
-- Firefox: [Waiting on response](https://github.com/mozilla/standards-positions/issues/1155)
+- Chromium: Positive. Implemented behind a flag
+- Firefox: [Positive](https://github.com/mozilla/standards-positions/issues/1155)
 - Webkit: [Waiting on response](https://github.com/WebKit/standards-positions/issues/442)
 
 ## Glossary
