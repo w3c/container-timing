@@ -344,6 +344,10 @@ TPAC 2025:
 
 - [Minutes](https://docs.google.com/document/d/1EbG3VL27YlzQj8bnWVRI-OUHm6WcUowYoxjYOu4RlXM/edit?tab=t.0#heading=h.lmryijwx1ur8)
 
+TPAC 2026:
+
+- [Recording](https://www.youtube.com/watch?v=5QVRbvzqrNU)
+
 ## Standards Positions
 
 - Chromium: Implemented behind flag in Canary and Beta
