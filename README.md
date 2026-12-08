@@ -214,38 +214,6 @@ If you want wish to ignore parts of the DOM tree you are monitoring, you can add
   <img alt="Diagram showing the life cycle of events when the container is being painted." src="./docs/img/life-cycle-light.svg">
 </picture>
 
-```mermaid
-graph LR
-  classDef note fill:none,stroke:none,color:#ddd,font-size:14px
-  classDef gray fill:#2a2a2a,stroke:#555,color:#bbb
-  classDef green fill:#2e6f2e,stroke:#1f4d1f,color:#fff
-
-  %% Annotations
-  N1["Only elements directly inside 'wrap' are counted for paint timing"]:::note --> A
-  N2["These elements are ignored and not counted towards any perf entries"]:::note --> I
-
-  %% Containers
-  subgraph W[&lt;..containertiming=wrap /&gt;]
-    direction LR
-
-    A[elm]:::green
-    B[elm]:::green
-
-    subgraph I[<..containertimingignore>]
-      direction TB
-
-        I1[elm]:::gray
-        I2[elm]:::gray
-        I3[elm]:::gray
-        I4[elm]:::gray
-
-
-    end
-  end
-
-style I stroke-dasharray: 5
-```
-
 ## Security and Privacy
 
 The cross-frame boundary is not breached: elements belonging to iframes are not exposed to the parent frames. No timing information is passed to the parent frame unless the developer themselves explicitly passes information via postMessage.
