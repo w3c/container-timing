@@ -350,7 +350,7 @@ TPAC 2026:
 
 ## Standards Positions
 
-- Chromium: Implemented behind flag in Canary and Beta
+- Chromium: Positive. Implemented behind a flag
 - Firefox: [Positive](https://github.com/mozilla/standards-positions/issues/1155)
 - Webkit: [Waiting on response](https://github.com/WebKit/standards-positions/issues/442)
 
