@@ -193,7 +193,9 @@ When {{PerformanceContainerTiming/toJSON()}} is called, run [=default toJSON ste
 
 </div>
 
-Note: {{PerformanceContainerTiming/largestNewElementPaint}} is the element that contributed the largest newly painted area in this update. It uses raw intersection areas and none of the Largest Contentful Paint heuristics, and it is never null because an entry is only created when the [=painted region=] grows. {{PerformanceContainerTiming/largestContentfulPaint}} is the [=container root=]'s overall largest contentful paint so far, using the same semantics and heuristics as Largest Contentful Paint. It is null when nothing painted in the container is a [=largest contentful paint candidate=], for example when the container has only painted a low-entropy placeholder image or a background covering the whole viewport.
+Note: {{PerformanceContainerTiming/largestNewElementPaint}} is the element that contributed the largest newly painted area in this update. It uses raw intersection areas and none of the Largest Contentful Paint heuristics. It is never null, because an entry is only created when the [=painted region=] grows, so there is always a newly painted element to report.
+
+Note: {{PerformanceContainerTiming/largestContentfulPaint}} is the [=container root=]'s overall largest contentful paint so far, using the same semantics and heuristics as Largest Contentful Paint. Unlike {{PerformanceContainerTiming/largestNewElementPaint}}, it can be null: the [=painted region=] counts paints that Largest Contentful Paint ignores, so a container can grow without having a [=largest contentful paint candidate=]. For example, a container that has only painted a low-entropy placeholder image or a background covering the whole viewport has a non-zero {{PerformanceContainerTiming/size}} but a null {{PerformanceContainerTiming/largestContentfulPaint}}.
 
 Note: The {{ContentfulPaint}}, {{LargestContentfulPaint}} and {{PerformancePaintTiming}} objects referenced by a {{PerformanceContainerTiming}} entry are never queued to the performance timeline themselves. They only exist as attributes of a {{PerformanceContainerTiming}} entry.
 
