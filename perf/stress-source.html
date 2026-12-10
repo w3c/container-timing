@@ -41167,18 +41167,18 @@
         entries++;
         lastSize = e.size;
         maxSize = Math.max(maxSize, e.size);
-        firstRender = e.firstRenderTime;
+        firstRender = e.firstContentfulPaint.startTime;
         lastStart = e.startTime;
-        lastEl = e.lastPaintedElement
-            ? e.lastPaintedElement.tagName.toLowerCase() : 'null';
+        const el = e.largestNewElementPaint.element;
+        lastEl = el ? el.tagName.toLowerCase() : 'null';
       }
       hud.textContent =
           'elements:        ' + elementCount + '\n' +
           'container entries: ' + entries + '\n' +
           'size (last/max): ' + lastSize + ' / ' + maxSize + '\n' +
-          'firstRenderTime: ' + firstRender.toFixed(1) + '\n' +
+          'firstContentfulPaint: ' + firstRender.toFixed(1) + '\n' +
           'startTime:       ' + lastStart.toFixed(1) + '\n' +
-          'lastPaintedElement: ' + lastEl;
+          'largestNewElementPaint: ' + lastEl;
     }).observe({ entryTypes: ['container'], buffered: true });
   }
 
