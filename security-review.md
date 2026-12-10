@@ -8,6 +8,9 @@ Specifically it exposes:
 
 - Timing information about when a container’s content is rendered or becomes visible.
 - The container’s identifier (provided by the developer via the `containertiming` attribute).
+- The total area painted in the container.
+- The time of the container's first contentful paint.
+- For the element that added the most new area in each update, and for the container's largest contentful paint, the same per-element data that Element Timing and Largest Contentful Paint expose: the element, its `id`, the image URL, load time, natural size and painted size. For the element that added the most new area, `data:` image URLs are trimmed to their first 100 characters.
 - Standard PerformanceEntry metadata (e.g. timestamps relative to navigation start).
 
 The purpose of this information is to allow developers to measure rendering performance of meaningful page sections, enabling attribution of user-perceived performance to specific UI containers.
@@ -20,8 +23,9 @@ Yes.
 
 Container Timing exposes only:
 
-- [Timing data](https://github.com/WICG/container-timing?tab=readme-ov-file#performancecontainertiming) already observable within the document lifecycle
+- [Timing data](https://github.com/w3c/container-timing?tab=readme-ov-file#performancecontainertiming) already observable within the document lifecycle
 - A developer-provided container identifier
+- Per-element data that Element Timing and Largest Contentful Paint already expose for the same paints, under the same rules: elements are only returned when they are exposed for paint timing (connected, in the document, and not in a shadow tree), and image timing follows the rules of those APIs
 - Standard [PerformanceEntry](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceEntry#instance_properties) metadata
 
 The API does not expose additional layout details, DOM structure, or user-specific information beyond what is already accessible to scripts running in the page.
@@ -51,7 +55,7 @@ The API exposes timing information that may indirectly reflect page structure or
 However:
 
 - This information is already available to same-origin scripts through other performance APIs.
-- The feature does not expose cross-origin rendering information or new system-level signals.
+- The feature does not expose cross-origin rendering information or new system-level signals. Elements of other frames are never reported, and paints inside iframes are not reported to the parent document.
 
 Therefore the risk of exposing additional unintended information is minimal.
 
@@ -114,7 +118,7 @@ The feature behaves the same as other Performance Timeline APIs in private brows
 
 ## Does this specification have both "Security Considerations" and "Privacy Considerations" sections?
 
-Yes. The specification includes [a section](https://github.com/WICG/container-timing?tab=readme-ov-file#security-and-privacy) discussing:
+Yes. The specification includes [a section](https://github.com/w3c/container-timing?tab=readme-ov-file#security-and-privacy) discussing:
 
 - privacy impact of exposing rendering timing information
 - alignment with existing Performance Timeline privacy constraints.
