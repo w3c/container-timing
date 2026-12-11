@@ -5,9 +5,9 @@ This document describes the Chrome experimental feature enabling developers to m
 ## Key Resources
 
 - **Chrome Status Page**: [Container Timing API](https://chromestatus.com/feature/5110962817073152)
-- **Explainer**: [GitHub Repository](https://github.com/WICG/container-timing)
-- **Specification**: [WICG Container Timing](https://wicg.github.io/container-timing/)
-- **Issue Tracker**: [GitHub Issues](https://github.com/WICG/container-timing/issues)
+- **Explainer**: [GitHub Repository](https://github.com/w3c/container-timing)
+- **Specification**: [Container Timing](https://w3c.github.io/container-timing/)
+- **Issue Tracker**: [GitHub Issues](https://github.com/w3c/container-timing/issues)
 - **Blog Post**: [Container Timing: Measuring Web Components Performance](https://blogs.igalia.com/dape/2026/02/10/container-timing-measuring-web-components-performance/)
 
 ## Implementation in Chrome v147+
@@ -65,6 +65,19 @@ The API exposes the following properties via `PerformanceContainerTiming` entrie
 - `lastPaintedElement`: The last element that was painted
 - `duration`: Always set to 0
 
+## Changes after the origin trial
+
+The API shape described above is the one shipped in the origin trial. Based on its feedback ([#78](https://github.com/w3c/container-timing/issues/78)), the entry is changing to the shape described in the [explainer](./README.md#performancecontainertiming):
+
+| Origin trial         | After the origin trial                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `firstRenderTime`    | `firstContentfulPaint.startTime`                                                                                           |
+| `lastPaintedElement` | `largestNewElementPaint.element`: the element that added the most new area in the update, rather than the last one painted |
+| `intersectionRect`   | Removed                                                                                                                    |
+| —                    | `largestContentfulPaint`: the container's largest contentful paint so far, with Largest Contentful Paint semantics         |
+
+`identifier`, `size`, `startTime`, `duration` and `entryType` do not change.
+
 ## Feature Detection
 
 Developers can check for Container Timing support using:
@@ -104,7 +117,7 @@ To test the Container Timing API locally in Chrome:
    - Verify that `"container"` appears in the array
 
 4. **Try the Examples**:
-   - Clone the repository: `git clone https://github.com/WICG/container-timing.git`
+   - Clone the repository: `git clone https://github.com/w3c/container-timing.git`
    - Install dependencies: `npm install`
    - Start the examples server: `npm run start`
    - Open the provided examples in your browser
@@ -126,5 +139,5 @@ To test the Container Timing API locally in Chrome:
 
 Please report issues or provide feedback:
 
-- [GitHub Issues](https://github.com/WICG/container-timing/issues)
+- [GitHub Issues](https://github.com/w3c/container-timing/issues)
 - [W3C Web Performance Working Group](https://www.w3.org/webperf/)
