@@ -218,6 +218,8 @@ A container root inside an ignored subtree still gets its own entries, but its p
 
 ## Good practices
 
+Several of these practices come from early users of the origin trial: see Harry Roberts' [Measuring Component Performance with the Container Timing API](https://csswizardry.com/2026/07/meaasuring-component-performance-with-the-container-timing-api/) and RUMvision's [Container Timing: measuring when components actually appear](https://www.rumvision.com/blog/container-timing-measuring-when-components-actually-appear/). Both describe the origin trial's entry shape; see [the changes after the origin trial](./ORIGIN_TRIAL.md#changes-after-the-origin-trial) for the current names.
+
 ### Skeletons and placeholders
 
 Many pages show a skeleton or placeholder while content loads. Whether that counts towards a container depends on what it is made of. Container Timing reports contentful paints: images (including CSS `url()` backgrounds), video, SVG `<image>` and text.
@@ -410,6 +412,9 @@ TPAC 2026:
 - [Element Timing for Text](https://docs.google.com/document/d/1xhPJnXf0Nqsi8cBFrlzBuHavirOVZBd8TqdD_OyrDGw/edit)
 - [Element Timing Implementation Proposal](https://docs.google.com/document/d/1BvHknbj3T-fUuj4RxHF8qGRNxbswtBqUjKiPx7iLXCc/edit#heading=h.sgo0q1rfaa9b)
 - [Container Timing: Measuring Web Components Performance](https://blogs.igalia.com/dape/2026/02/10/container-timing-measuring-web-components-performance/)
+- [Container Timing origin trial | Chrome for Developers](https://developer.chrome.com/blog/container-timing-origin-trial)
+- [Measuring Component Performance with the Container Timing API | Harry Roberts](https://csswizardry.com/2026/07/meaasuring-component-performance-with-the-container-timing-api/)
+- [Container Timing: measuring when components actually appear | RUMvision](https://www.rumvision.com/blog/container-timing-measuring-when-components-actually-appear/)
 
 ## References & acknowledgements
 
