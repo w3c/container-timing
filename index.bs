@@ -66,7 +66,7 @@ In this example life cycle a component will paint multiple pieces of content at 
 
 However, once a region has been painted, subsequent paints of that same region will not generate new entries.
 
-Once the user has scrolled or interacted with the page, no further paints are recorded and no new entries are generated.
+Once the user has scrolled or interacted with the page after a container first painted, no further paints are recorded for it and it generates no new entries.
 <img src="docs/img/life-cycle-dark.svg" width="679" height="740" style="background: transparent;" alt="Container Timing Life Cycle Diagram">
 
 Usage Example {#example-usage}
@@ -276,9 +276,7 @@ Per-Document State {#per-document-state}
 For each {{Document}}, the user agent must maintain a <dfn export>container root records map</dfn> that maps [=container root=] {{HTMLElement}}s to [=Container Timing Record=] objects.
 
 <div dfn-for="Window">
-Each {{Window}} has <dfn>has dispatched scroll event</dfn>, a boolean which is initially set to false.
-
-Each {{Window}} has <dfn>has dispatched input event</dfn>, a boolean which is initially set to false.
+Each {{Window}} has an <dfn>input or scroll count</dfn>, a number which is initially 0.
 </div>
 
 Modifications to the DOM specification {#modifications-to-dom}
@@ -290,9 +288,7 @@ We modify the [=dispatch|event dispatch algorithm=] as follows.
 
 Right after step 1, we add the following steps:
 
-1. If |target|'s [=relevant global object=] is a {{Window}} object and |event|'s {{Event/isTrusted}} is true:
-    1. If |event|'s {{Event/type}} is <code>scroll</code>, set |target|'s [=relevant global object=]'s [=Window/has dispatched scroll event=] to true.
-    2. If |event|'s {{Event/type}} is one of <code>keydown</code>, <code>mousedown</code>, <code>pointerdown</code>, or <code>click</code>, set |target|'s [=relevant global object=]'s [=Window/has dispatched input event=] to true.
+1. If |target|'s [=relevant global object=] is a {{Window}} object, |event|'s {{Event/isTrusted}} is true, and |event|'s {{Event/type}} is one of <code>scroll</code>, <code>keydown</code>, <code>mousedown</code>, <code>pointerdown</code>, or <code>click</code>, increment |target|'s [=relevant global object=]'s [=Window/input or scroll count=] by 1.
 
 
 
@@ -359,6 +355,7 @@ A <dfn export>Container Timing Record</dfn> has these associated concepts:
 * A <dfn>firstContentfulPaint</dfn> which is a {{PerformancePaintTiming}}.
 * A <dfn>latestEntry</dfn> which is a {{PerformanceContainerTiming}} or null, initially null.
 * A <dfn>hasPendingChanges</dfn> which is a boolean, initially false.
+* A <dfn>firstPaintInputOrScrollCount</dfn> which is a number.
     </div>
 
 <div algorithm="create a container timing record">
@@ -369,7 +366,8 @@ To <dfn>create a Container Timing Record</dfn> given a {{Document}} |document|, 
 3. Set |record|'s [=Container Timing Record/identifier=] to |identifier|.
 4. Let |firstContentfulPaint| be a new {{PerformancePaintTiming}} object with |document|'s [=relevant realm=], whose [=PaintTimingMixin/paint timing info=] is |paintTimingInfo|, with its {{PerformanceEntry/name}} set to <code>"first-contentful-paint"</code>, its {{PerformanceEntry/entryType}} set to <code>"paint"</code>, and its {{PerformanceEntry/duration}} set to 0.
 5. Set |record|'s [=Container Timing Record/firstContentfulPaint=] to |firstContentfulPaint|.
-6. Return |record|.
+6. Set |record|'s [=Container Timing Record/firstPaintInputOrScrollCount=] to |document|'s [=relevant global object=]'s [=Window/input or scroll count=].
+7. Return |record|.
     </div>
 
 Registering Container Roots {#registering-containers}
@@ -415,20 +413,18 @@ Handle Element Painted for Container Timing {#handle-element-painted}
 <div algorithm="handle element painted for container timing">
 When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, and a [=pending image record=] or null |imageRecord| (null when |element| painted text), perform the following steps:
 
-1. Let |window| be |document|'s [=relevant global object=].
-2. If either of |window|'s [=Window/has dispatched scroll event=] or [=Window/has dispatched input event=] is true, return.
-3. If |element| does not [=Contribute to container timing=], return.
-4. Let |containerRoot| be the result of <a>get the container root element</a> given |element|.
-5. If |containerRoot| is null, return.
-6. Let |record| be the entry in |document|'s <a>container root records map</a> for |containerRoot|. If no such entry exists, set |record| to the result of <a>create a Container Timing Record</a> given |document|, |paintTimingInfo| and the value of |containerRoot|'s {{HTMLElement/containerTiming}} content attribute; then add (|containerRoot| → |record|) to |document|'s <a>container root records map</a>.
-7. Let |enclosingRect| be the smallest enclosing rectangle of |intersectionRect|.
-8. <a>Update the Container Timing Record</a> |record| given |document|, |containerRoot|, |element|, |enclosingRect|, |imageRecord|, and |paintTimingInfo|.
-9. Mark the {{Document}} as having pending container timing changes.
+1. If |element| does not [=Contribute to container timing=], return.
+2. Let |containerRoot| be the result of <a>get the container root element</a> given |element|.
+3. If |containerRoot| is null, return.
+4. Let |record| be the entry in |document|'s <a>container root records map</a> for |containerRoot|. If no such entry exists, set |record| to the result of <a>create a Container Timing Record</a> given |document|, |paintTimingInfo| and the value of |containerRoot|'s {{HTMLElement/containerTiming}} content attribute; then add (|containerRoot| → |record|) to |document|'s <a>container root records map</a>.
+5. Let |enclosingRect| be the smallest enclosing rectangle of |intersectionRect|.
+6. <a>Update the Container Timing Record</a> |record| given |document|, |containerRoot|, |element|, |enclosingRect|, |imageRecord|, and |paintTimingInfo|.
+7. Mark the {{Document}} as having pending container timing changes.
         </div>
 
 Note: This algorithm is invoked for each image or text node that paints. The intersection rectangle should be computed using the <a>intersection rect algorithm</a> with the element as target and viewport as root, intersected with the visual viewport. For text nodes, the intersection rectangle is the smallest rectangle containing the border boxes of all text nodes in the <a>set of owned text nodes</a>, intersected with the visual viewport.
 
-Note: Container Timing is intended to measure the initial rendering of content. Once the user has scrolled or interacted with the document, paints are no longer recorded, as they are likely to be a result of that scroll or interaction (for example, content scrolled into view or revealed by a click) rather than the page loading. Entries already pending for the current frame are still emitted.
+Note: Container Timing is intended to measure the initial rendering of content. Once the user has scrolled or interacted with the document after a [=container root=] first painted, paints are no longer recorded for it, as they are likely to be a result of that scroll or interaction (for example, content scrolled into view or revealed by a click) rather than the container loading. A [=container root=] that first paints after an input or scroll, such as one added in response to it, records until the next one. Entries already pending for the current frame are still emitted.
 
 Emit Container Timing Entries {#emit-container-timing-entries}
 --------------------------------------------------------------
@@ -500,28 +496,29 @@ Update the Container Timing Record {#update-container-timing-record}
 <div algorithm="update the container timing record">
 To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, and a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, perform the following steps:
 
-1. Let |paintedImages| be « |imageRecord| » if |imageRecord| is not null, and « » otherwise.
-2. Let |paintedTextNodes| be « |element| » if |imageRecord| is null, and « » otherwise.
-3. Let |newCandidate| be the result of [=compute a new largest contentful paint candidate|computing a new largest contentful paint candidate=] given |document|, |paintedImages|, |paintedTextNodes|, and |record|'s [=Container Timing Record/largestContentfulPaintCandidate=].
-4. If |newCandidate| is not null:
-    1. Set |record|'s [=Container Timing Record/largestContentfulPaintCandidate=] to |newCandidate|.
-    2. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
-5. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
-6. If |paintedRegion| does not fully contain |enclosingRect|:
-    1. Let |newPaintedArea| be the area of |enclosingRect| that is not already contained in |paintedRegion|.
-    2. Set |record|'s [=Container Timing Record/paintedRegion=] to the union of |paintedRegion| and |enclosingRect|.
-    3. Set |record|'s [=Container Timing Record/lastNewPaintedAreaPaintTimingInfo=] to |paintTimingInfo|.
-    4. If |newPaintedArea| is greater than |record|'s [=Container Timing Record/largestNewElementNewArea=]:
-        1. Set |record|'s [=Container Timing Record/largestNewElement=] to |element|.
-        2. Set |record|'s [=Container Timing Record/largestNewElementNewArea=] to |newPaintedArea|.
-        3. Set |record|'s [=Container Timing Record/largestNewElementSize=] to the area of |enclosingRect|.
-        4. Set |record|'s [=Container Timing Record/largestNewElementImageRecord=] to |imageRecord|.
-    5. Set |record|'s [=Container Timing Record/hasPendingChanges=] to true.
-7. If |containerRoot|'s {{HTMLElement/containerTimingIgnore}} content attribute is present, return.
-8. Let |parentContainerRoot| be the result of <a>get the parent container root element</a> given |containerRoot|.
-9. If |parentContainerRoot| is null, return.
-10. Let |parentRecord| be the entry in |document|'s <a>container root records map</a> for |parentContainerRoot|. If no such entry exists, set |parentRecord| to the result of <a>create a Container Timing Record</a> given |document|, |paintTimingInfo| and the value of |parentContainerRoot|'s {{HTMLElement/containerTiming}} content attribute; then add (|parentContainerRoot| → |parentRecord|) to |document|'s <a>container root records map</a>.
-11. <a>Update the Container Timing Record</a> |parentRecord| given |document|, |parentContainerRoot|, |element|, |enclosingRect|, |imageRecord|, and |paintTimingInfo|.
+1. If |record|'s [=Container Timing Record/firstPaintInputOrScrollCount=] is |document|'s [=relevant global object=]'s [=Window/input or scroll count=]:
+    1. Let |paintedImages| be « |imageRecord| » if |imageRecord| is not null, and « » otherwise.
+    2. Let |paintedTextNodes| be « |element| » if |imageRecord| is null, and « » otherwise.
+    3. Let |newCandidate| be the result of [=compute a new largest contentful paint candidate|computing a new largest contentful paint candidate=] given |document|, |paintedImages|, |paintedTextNodes|, and |record|'s [=Container Timing Record/largestContentfulPaintCandidate=].
+    4. If |newCandidate| is not null:
+        1. Set |record|'s [=Container Timing Record/largestContentfulPaintCandidate=] to |newCandidate|.
+        2. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
+    5. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
+    6. If |paintedRegion| does not fully contain |enclosingRect|:
+        1. Let |newPaintedArea| be the area of |enclosingRect| that is not already contained in |paintedRegion|.
+        2. Set |record|'s [=Container Timing Record/paintedRegion=] to the union of |paintedRegion| and |enclosingRect|.
+        3. Set |record|'s [=Container Timing Record/lastNewPaintedAreaPaintTimingInfo=] to |paintTimingInfo|.
+        4. If |newPaintedArea| is greater than |record|'s [=Container Timing Record/largestNewElementNewArea=]:
+            1. Set |record|'s [=Container Timing Record/largestNewElement=] to |element|.
+            2. Set |record|'s [=Container Timing Record/largestNewElementNewArea=] to |newPaintedArea|.
+            3. Set |record|'s [=Container Timing Record/largestNewElementSize=] to the area of |enclosingRect|.
+            4. Set |record|'s [=Container Timing Record/largestNewElementImageRecord=] to |imageRecord|.
+        5. Set |record|'s [=Container Timing Record/hasPendingChanges=] to true.
+2. If |containerRoot|'s {{HTMLElement/containerTimingIgnore}} content attribute is present, return.
+3. Let |parentContainerRoot| be the result of <a>get the parent container root element</a> given |containerRoot|.
+4. If |parentContainerRoot| is null, return.
+5. Let |parentRecord| be the entry in |document|'s <a>container root records map</a> for |parentContainerRoot|. If no such entry exists, set |parentRecord| to the result of <a>create a Container Timing Record</a> given |document|, |paintTimingInfo| and the value of |parentContainerRoot|'s {{HTMLElement/containerTiming}} content attribute; then add (|parentContainerRoot| → |parentRecord|) to |document|'s <a>container root records map</a>.
+6. <a>Update the Container Timing Record</a> |parentRecord| given |document|, |parentContainerRoot|, |element|, |enclosingRect|, |imageRecord|, and |paintTimingInfo|.
     </div>
 
 Note: The [=painted region=], and so {{PerformanceContainerTiming/size}}, is built from the raw, viewport-clipped intersection rectangle of every contributing paint. It does not use the Largest Contentful Paint effective visual size or heuristics, which only apply to {{PerformanceContainerTiming/largestContentfulPaint}}. If the [=container root=] is the <code>body</code> element, its {{PerformanceContainerTiming/largestContentfulPaint}} is expected to match the document's largest contentful paint.
