@@ -22,6 +22,7 @@ urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
     type: dfn; url: #paint-timing-info; text: paint timing info;
     type: dfn; for: PaintTimingMixin; url: #painttimingmixin-paint-timing-info; text: paint timing info;
     type: dfn; url: #exposed-for-paint-timing; text: exposed for paint timing;
+    type: dfn; url: #mark-paint-timing; text: mark paint timing;
     type: dfn; url: #pending-image-record; text: pending image record;
     type: dfn; for: pending image record; url: #pending-image-record-element; text: element;
     type: dfn; url: #set-of-owned-text-nodes; text: set of owned text nodes;
@@ -32,6 +33,8 @@ urlPrefix: https://w3c.github.io/largest-contentful-paint/; spec: LARGEST-CONTEN
     type: dfn; url: #largest-contentful-paint-candidate; text: largest contentful paint candidate;
     type: dfn; url: #compute-a-new-largest-contentful-paint-candidate; text: compute a new largest contentful paint candidate;
     type: dfn; url: #create-a-largestcontentfulpaint-entry; text: create a LargestContentfulPaint entry;
+urlPrefix: https://w3c.github.io/element-timing/; spec: ELEMENT-TIMING;
+    type: dfn; url: #report-element-timing; text: report element timing;
 urlPrefix: https://w3c.github.io/IntersectionObserver/; spec: INTERSECTION-OBSERVER;
     type: dfn; url: #calculate-intersection-rect-algo; text: intersection rect algorithm;
 </pre>
@@ -294,6 +297,23 @@ Right after step 1, we add the following steps:
     1. If |event|'s {{Event/type}} is <code>scroll</code>, set |target|'s [=relevant global object=]'s [=Window/has dispatched scroll event=] to true.
     2. If |event|'s {{Event/type}} is one of <code>keydown</code>, <code>mousedown</code>, <code>pointerdown</code>, or <code>click</code>, set |target|'s [=relevant global object=]'s [=Window/has dispatched input event=] to true.
 
+Modifications to the Paint Timing specification {#modifications-to-paint-timing}
+--------------------------------------------------------------------------------
+
+<em>This section will be removed once the [[PAINT-TIMING]] specification has been modified.</em>
+
+We modify the [=mark paint timing=] algorithm as follows.
+
+Right after the step that fills |paintedTextNodes|, we add the following steps:
+
+1. For each element painted in this rendering update, run [=handle element painted for container timing=] given |document|, |paintTimingInfo|, the element, its intersection rectangle, and its [=pending image record=], or null if it painted text.
+2. Let |containerEntries| be the result of [=emit container timing entries=] given |document|.
+
+In |flushPaintTimings|, right after the step that runs [=report element timing=], we add the following step:
+
+1. [=list/For each=] (|record|, |entry|) of |containerEntries|, <a>queue a Container Timing entry</a> given |record| and |entry|.
+
+Note: Container roots, ignored subtrees and identifiers are resolved, and the entries created, against the DOM at the rendering update. Changes made before the frame is presented, such as removing {{HTMLElement/containerTiming}}, adding {{HTMLElement/containerTimingIgnore}}, or moving or disconnecting the element, do not affect them. Only the presentation time is set later.
 
 
 Extensions to the {{HTMLElement}} Interface {#extensions-to-element}
@@ -413,7 +433,7 @@ Handle Element Painted for Container Timing {#handle-element-painted}
 ----------------------------------------------------------------------
 
 <div algorithm="handle element painted for container timing">
-When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, and a [=pending image record=] or null |imageRecord| (null when |element| painted text), perform the following steps:
+To <dfn>handle element painted for container timing</dfn> given a {{Document}} |document|, a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, and a [=pending image record=] or null |imageRecord| (null when |element| painted text), perform the following steps:
 
 1. Let |window| be |document|'s [=relevant global object=].
 2. If either of |window|'s [=Window/has dispatched scroll event=] or [=Window/has dispatched input event=] is true, return.
@@ -434,18 +454,21 @@ Emit Container Timing Entries {#emit-container-timing-entries}
 --------------------------------------------------------------
 
 <div algorithm="emit container timing entries">
-When asked to emit container timing entries for a {{Document}} |document|, perform the following steps. This should be called once per frame after all paint operations have been processed:
+To <dfn id="dfn-emit-container-timing-entries">emit container timing entries</dfn> for a {{Document}} |document|, perform the following steps:
 
-1. If |document| does not have pending container timing changes, return.
-2. [=map/For each=] |containerRoot| → |record| of |document|'s <a>container root records map</a>:
+1. Let |entries| be an empty [=/list=].
+2. If |document| does not have pending container timing changes, return |entries|.
+3. [=map/For each=] |containerRoot| → |record| of |document|'s <a>container root records map</a>:
     1. If |record|'s [=Container Timing Record/hasPendingChanges=] is false, continue.
-    2. <a>Create a Container Timing entry</a> given |record| and |containerRoot|.
-    3. Set |record|'s [=Container Timing Record/hasPendingChanges=] to false.
-    4. Set |record|'s [=Container Timing Record/largestNewElement=] to null.
-    5. Set |record|'s [=Container Timing Record/largestNewElementNewArea=] to 0.
-    6. Set |record|'s [=Container Timing Record/largestNewElementSize=] to 0.
-    7. Set |record|'s [=Container Timing Record/largestNewElementImageRecord=] to null.
-3. Mark the {{Document}} as no longer having pending container timing changes.
+    2. Let |entry| be the result of <a>create a Container Timing entry</a> given |record| and |containerRoot|.
+    3. [=list/Append=] (|record|, |entry|) to |entries|.
+    4. Set |record|'s [=Container Timing Record/hasPendingChanges=] to false.
+    5. Set |record|'s [=Container Timing Record/largestNewElement=] to null.
+    6. Set |record|'s [=Container Timing Record/largestNewElementNewArea=] to 0.
+    7. Set |record|'s [=Container Timing Record/largestNewElementSize=] to 0.
+    8. Set |record|'s [=Container Timing Record/largestNewElementImageRecord=] to null.
+4. Mark the {{Document}} as no longer having pending container timing changes.
+5. Return |entries|.
         </div>
 
 Note: Unlike some other paint timing APIs that may emit multiple entries per painted element, Container Timing accumulates painted regions for each [=container root=] and emits at most one {{PerformanceContainerTiming}} entry per container root per frame. This batching approach is more efficient and provides a holistic view of the container's paint state.
@@ -557,9 +580,15 @@ In order to <dfn>create a Container Timing entry</dfn> given a [=Container Timin
     * [=ContainerTiming/largestNewElementPaint=] set to |largestNewElementPaint|
     * [=ContainerTiming/largestContentfulPaint=] set to |record|'s [=Container Timing Record/largestContentfulPaint=]
     * [=ContainerTiming/firstContentfulPaint=] set to |record|'s [=Container Timing Record/firstContentfulPaint=]
-7. If |record|'s [=Container Timing Record/latestEntry=] is not null, remove it from the [=performance entry buffer=] of the [=Performance/relevant performance entry tuple=] given <code>"container"</code> and |document|'s [=relevant global object=], if it is there.
-8. Set |record|'s [=Container Timing Record/latestEntry=] to |entry|.
-9. <a>Queue the PerformanceEntry</a> |entry|.
+7. Return |entry|.
+    </div>
+
+<div algorithm="queue a container timing entry">
+In order to <dfn>queue a Container Timing entry</dfn> given a [=Container Timing Record=] |record| and a {{PerformanceContainerTiming}} |entry|, the user agent must perform the following steps:
+
+1. If |record|'s [=Container Timing Record/latestEntry=] is not null, remove it from the [=performance entry buffer=] of the [=Performance/relevant performance entry tuple=] given <code>"container"</code> and |entry|'s [=relevant global object=], if it is there.
+2. Set |record|'s [=Container Timing Record/latestEntry=] to |entry|.
+3. <a>Queue the PerformanceEntry</a> |entry|.
     </div>
 
 Note: Each new entry replaces the previous entry for the same [=container root=] in the performance entry buffer, so the buffer holds at most one {{PerformanceContainerTiming}} entry per container root and memory grows with the number of container roots rather than the number of paints. Observers still receive every entry as it is queued. Entries that have already been created are never modified.
