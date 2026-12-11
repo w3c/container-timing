@@ -26,7 +26,7 @@
 1. [Security and Privacy](#security-and-privacy)
 1. [How do we try this?](#how-do-we-try-this-out)
    1. [Chrome Origin Trial](#chrome-origin-trial)
-   1. [Browser Extension](#browser-extension)
+   1. [Running the examples](#running-the-examples)
 1. [Performance](#performance)
 1. [Considered alternatives](#considered-alternatives)
 1. [Questions](#questions)
@@ -218,7 +218,7 @@ If you want wish to ignore parts of the DOM tree you are monitoring, you can add
 
 The cross-frame boundary is not breached: elements belonging to iframes are not exposed to the parent frames. No timing information is passed to the parent frame unless the developer themselves explicitly passes information via postMessage.
 
-Most of the information provided by this API can already be estimated, even if in tedious ways. Element Timing returns the first rendering time for images and text. The PaintTiming API could be used to compute a related timestamp for all the elements within a container root (see [Polyfill](#heading=h.3wxxpyowvuit)).
+Most of the information provided by this API can already be estimated, even if in tedious ways. Element Timing returns the first rendering time for images and text. The PaintTiming API could be used to compute a related timestamp for all the elements within a container root (see [User-space polyfill in JavaScript](#user-space-polyfill-in-javascript)).
 
 ## How do we try this out?
 
@@ -238,9 +238,7 @@ Container Timing is now available in Chrome Canary behind a flag. To enable it:
 1. Open DevTools, go to the console and run `PerformanceObserver.supportedEntryTypes`, you should see `container` in the list of supported entry types.
 1. See the [Examples](./examples) section for examples on using the Container Timing API
 
-### Browser Extension
-
-You can try out the Chrome extension [here](./chrome-extension/README.md). You will need to build it manually for now and load the browser with it set as an argument. For the extension to work, you will need to have the experimental web platform features flag enabled in Chrome (see above).
+### Running the examples
 
 Once you have the browser running with Container Timing enabled, you can run:
 
@@ -274,7 +272,7 @@ Finally, tracking of all rectangles in userspace may not be as efficient as the 
 
 ## Questions
 
-- How do we register containers? Can it be done dynamically? (More [here](./docs/container-definitions.md))
+- ~~How do we register containers? Can it be done dynamically?~~ Resolved: with the `containertiming` attribute, which can be added at any time. Paints from before it is added are not reported.
 - Setting the `containertiming` attribute far up the tree could cause a lot of processing. As the depth is infinite, we may need to have some limit or default depth set.
 - ~~We will want to add some way for developers to ignore certain blocks of elements without using an inner container (which would degrade performance).~~
 - ~~As most developers will be using this for startup metrics (similar to LCP), do we want to offer an option to stop tracking on user input?~~ Resolved: container timing stops recording once the user scrolls or interacts with the page.
