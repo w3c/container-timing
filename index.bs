@@ -26,6 +26,8 @@ urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
     type: dfn; url: #pending-image-record; text: pending image record;
     type: dfn; for: pending image record; url: #pending-image-record-element; text: element;
     type: dfn; url: #set-of-owned-text-nodes; text: set of owned text nodes;
+    type: dfn; url: #set-of-elements-with-rendered-text; text: set of elements with rendered text;
+    type: dfn; url: #images-pending-rendering; text: images pending rendering;
     type: dfn; url: #default-paint-timestamp; text: default paint timestamp;
     type: dfn; for: pending image record; url: #pending-image-record-request; text: request;
     type: dfn; for: pending image record; url: #pending-image-record-loadtime; text: loadTime;
@@ -306,8 +308,9 @@ We modify the [=mark paint timing=] algorithm as follows.
 
 Right after the step that fills |paintedTextNodes|, we add the following steps:
 
-1. For each element painted in this rendering update, run [=handle element painted for container timing=] given |document|, |paintTimingInfo|, the element, its intersection rectangle, and its [=pending image record=], or null if it painted text.
-2. Let |containerEntries| be the result of [=emit container timing entries=] given |document|.
+1. [=list/For each=] |record| of |paintedImages|, run [=handle element painted for container timing=] given |document|, |paintTimingInfo|, |record|'s [=pending image record/element=], its intersection rectangle, and |record|.
+2. [=list/For each=] |element| of |paintedTextNodes|, run [=handle element painted for container timing=] given |document|, |paintTimingInfo|, |element|, its intersection rectangle, and null.
+3. Let |containerEntries| be the result of [=emit container timing entries=] given |document|.
 
 In |flushPaintTimings|, right after the step that runs [=report element timing=], we add the following step:
 
@@ -446,7 +449,9 @@ To <dfn>handle element painted for container timing</dfn> given a {{Document}} |
 9. Mark the {{Document}} as having pending container timing changes.
         </div>
 
-Note: This algorithm is invoked for each image or text node that paints. The intersection rectangle should be computed using the <a>intersection rect algorithm</a> with the element as target and viewport as root, intersected with the visual viewport. For text nodes, the intersection rectangle is the smallest rectangle containing the border boxes of all text nodes in the <a>set of owned text nodes</a>, intersected with the visual viewport.
+Note: [=Mark paint timing=] only passes the images and text elements that [[PAINT-TIMING]] reports as painted for the first time, so each image request and each element with text is handled once. The intersection rectangle should be computed using the <a>intersection rect algorithm</a> with the element as target and viewport as root, intersected with the visual viewport. For text, the intersection rectangle is the smallest rectangle containing the border boxes of all text nodes in the element's <a>set of owned text nodes</a>, intersected with the visual viewport.
+
+Issue: [[PAINT-TIMING]] never removes an element from the [=set of elements with rendered text=], and an image is only added to the [=images pending rendering=] when it finishes loading, so an element that is removed and inserted again is not reported again. Whether it should be is still being discussed. See <a href="https://github.com/w3c/container-timing/issues/72">#72</a>.
 
 Note: Container Timing is intended to measure the initial rendering of content. Once the user has scrolled or interacted with the document, paints are no longer recorded, as they are likely to be a result of that scroll or interaction (for example, content scrolled into view or revealed by a click) rather than the page loading. Entries already pending for the current frame are still emitted.
 
