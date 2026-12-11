@@ -18,6 +18,9 @@
 1. [Goals](#goals)
 1. [Objectives](#goals)
 1. [Using The API](#using-the-api)
+1. [Good practices](#good-practices)
+   1. [Skeletons and placeholders](#skeletons-and-placeholders)
+   1. [Choosing container roots](#choosing-container-roots)
 1. [Life Cycle](#life-cycle)
 1. [Non Goals](#non-goals)
    1. [LCP Integration](#lcp-integration)
@@ -210,6 +213,37 @@ If you want wish to ignore parts of the DOM tree you are monitoring, you can add
 ```
 
 A container root inside an ignored subtree still gets its own entries, but its paints don't count for the container roots above the ignored element. Likewise, an element with both `containertiming` and `containertimingignore` gets its own entries, but its paints don't count for the container roots above it.
+
+## Good practices
+
+### Skeletons and placeholders
+
+Many pages show a skeleton or placeholder while content loads. Whether that counts towards a container depends on what it is made of. Container Timing reports contentful paints: images (including CSS `url()` backgrounds), video, SVG `<image>` and text.
+
+- **CSS skeletons are ignored.** Solid colours, gradients (animated or not), borders, outlines and shadows are not contentful. A skeleton built from them produces no entries, so the container's first entry, and its `firstContentfulPaint`, come from the real content. See the [skeleton example](./examples/skeleton-layout/).
+- **Placeholder images count.** Blurred previews, solid-colour images and animated image spinners are images, so they grow `size` and start `firstContentfulPaint`. If the real image later paints in the same place, it adds no new area, so it creates no new entry; only `largestContentfulPaint` changes ([#78](https://github.com/w3c/container-timing/issues/78)). Mark placeholder images with `containertimingignore`:
+
+  ```html
+  <div containertiming="article">
+    <img containertimingignore class="placeholder" src="preview.jpg" />
+  </div>
+  ```
+
+  If the placeholder and the real image are the same `<img>`, remove the attribute in the same task that changes `src`, so the real image is not painted while still ignored:
+
+  ```js
+  img.removeAttribute("containertimingignore");
+  img.src = "full.jpg";
+  ```
+
+- **Placeholder text counts.** A "Loading…" message inside the container is text, and is reported. Put it outside the container root, or mark it with `containertimingignore`.
+
+### Choosing container roots
+
+- **Put `containertiming` on an element that stays.** Removing a container root, or changing its identifier, ends its record: `getContainerTiming()` returns `null` and a later paint starts a new one. If a skeleton is replaced by a different element, put the attribute on a wrapper that holds both.
+- **Set the attribute before the element is inserted.** Paints that happened before the element became a container root are not reported.
+- **Use the identifier to label what you report.** While a container root is connected, `rootElement` tells its entries apart. Once it is removed, `rootElement` is `null`, and only `identifier` is left. It is also what analytics can store, as an element cannot be sent in a beacon.
+- **Read the result before the user interacts.** Each container root stops recording at the first scroll or input after it first painted, as later paints are likely caused by that input rather than by loading.
 
 ## Life Cycle
 
