@@ -21,6 +21,8 @@
 1. [Good practices](#good-practices)
    1. [Skeletons and placeholders](#skeletons-and-placeholders)
    1. [Choosing container roots](#choosing-container-roots)
+   1. [Which value to report](#which-value-to-report)
+   1. [What Container Timing does not tell you](#what-container-timing-does-not-tell-you)
 1. [Life Cycle](#life-cycle)
 1. [Non Goals](#non-goals)
    1. [LCP Integration](#lcp-integration)
@@ -240,10 +242,46 @@ Many pages show a skeleton or placeholder while content loads. Whether that coun
 
 ### Choosing container roots
 
-- **Put `containertiming` on an element that stays.** Removing a container root, or changing its identifier, ends its record: `getContainerTiming()` returns `null` and a later paint starts a new one. If a skeleton is replaced by a different element, put the attribute on a wrapper that holds both.
+- **Mark a few meaningful regions.** Put one container root around a list of results rather than one on each card, and avoid the whole application root or `<main>`, where unrelated updates mix.
+- **Ignore what is not part of the content.** Buttons and other controls, ads and decorative parts can be left out with `containertimingignore`.
+- **Put `containertiming` on an element that stays.** Removing a container root, or changing its identifier, ends its record: `performance.getContainerTiming(root)` returns `null` and a later paint starts a new one. If a skeleton is replaced by a different element, put the attribute on a wrapper that holds both.
 - **Set the attribute before the element is inserted.** Paints that happened before the element became a container root are not reported.
 - **Use the identifier to label what you report.** While a container root is connected, `rootElement` tells its entries apart. Once it is removed, `rootElement` is `null`, and only `identifier` is left. It is also what analytics can store, as an element cannot be sent in a beacon.
 - **Read the result before the user interacts.** Each container root stops recording at the first scroll or input after it first painted, as later paints are likely caused by that input rather than by loading.
+
+### Which value to report
+
+Each entry describes the container so far, so entries are updates rather than separate results: keep the latest one for each container root. It answers three questions:
+
+- **When did the container start showing content?** `firstContentfulPaint.startTime`.
+- **When did its main content paint?** `largestContentfulPaint.startTime`. This is the best default. Like Largest Contentful Paint, it only changes when a larger candidate paints, it leaves out low-entropy placeholders, and on `<body>` it has the same value as the page's LCP, unless the user scrolled or interacted before `<body>` first painted. It is `null` until the container paints such a candidate.
+- **When did it last grow?** `startTime`. Late lazy-loaded images, ads and small paints keep moving it, so it is better for diagnosis, together with `largestNewElementPaint`, than as the main metric.
+
+As with LCP, report the values when the page is hidden. A buffered observer also receives the entries queued before it was created, so keep the latest one for each identifier:
+
+```js
+const latest = new Map();
+new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) latest.set(entry.identifier, entry);
+}).observe({ type: "container", buffered: true });
+
+addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "hidden") return;
+  const report = [...latest.values()].map((entry) => ({
+    identifier: entry.identifier,
+    firstContentfulPaint: entry.firstContentfulPaint.startTime,
+    largestContentfulPaint: entry.largestContentfulPaint?.startTime ?? null,
+    lastPaint: entry.startTime,
+  }));
+  navigator.sendBeacon("/rum", JSON.stringify(report));
+});
+```
+
+### What Container Timing does not tell you
+
+- **Whether the container is ready.** A painted container may still be waiting for data, or for its event handlers. Combine it with your own instrumentation, or with Event Timing for responsiveness.
+- **When content outside the viewport appears.** Paints are clipped to the viewport, and a container root stops recording at the first scroll or input after it first painted, even if that paint was off-screen. A container root below the fold that painted during load is therefore not recorded when it is scrolled into view. Use Intersection Observer to know when it is seen.
+- **How complete the container is.** `size` is an area in square CSS pixels, not a percentage, as the final size of the container is not known.
 
 ## Life Cycle
 
