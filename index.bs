@@ -17,9 +17,6 @@ Markup Shorthands: css no, markdown yes
 urlPrefix: https://w3c.github.io/performance-timeline/; spec: PERFORMANCE-TIMELINE-2;
     type: dfn; url: #dfn-queue-a-performanceentry; text: queue the PerformanceEntry;
 urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
-    type: dfn; url: #paint-timing-info; text: paint timing info;
-    type: dfn; for: PaintTimingMixin; url: #painttimingmixin-paint-timing-info; text: paint timing info;
-    type: dfn; url: #exposed-for-paint-timing; text: exposed for paint timing;
     type: dfn; url: #pending-image-record; text: pending image record;
     type: dfn; for: pending image record; url: #pending-image-record-element; text: element;
     type: dfn; url: #set-of-owned-text-nodes; text: set of owned text nodes;
@@ -143,8 +140,7 @@ Each {{PerformanceContainerTiming}} object has these associated concepts:
 * An <dfn for="ContainerTiming">identifier</dfn> initially set to an empty string.
 * An <dfn for="ContainerTiming">intersectionRect</dfn> initially set to a {{DOMRectReadOnly}} with all values set to 0.
 * A <dfn for="ContainerTiming">size</dfn> initially set to 0.
-* A <dfn for="ContainerTiming">firstRenderTime</dfn> initially set to 0.
-* A <dfn for="ContainerTiming">renderTime</dfn> initially set to 0.
+* A <dfn for="ContainerTiming">firstPaintTimingInfo</dfn>, a [=/paint timing info=] or null, initially null.
 * A <dfn for="ContainerTiming">lastPaintedElement</dfn> containing the associated {{HTMLElement}}, initially set to <code>null</code>.
 * A <dfn for="ContainerTiming">rootElement</dfn> containing the associated {{HTMLElement}} that is the container root, initially set to <code>null</code>.
 
@@ -154,7 +150,7 @@ The {{PerformanceEntry/name}} attribute's getter must return the empty string.
 
 The {{PerformanceEntry/duration}} attribute must return 0.
 
-The {{PerformanceEntry/startTime}} attribute's getter must return the value of [=this=]'s [=ContainerTiming/renderTime=].
+The {{PerformanceEntry/startTime}} attribute's getter must return the [=default paint timestamp=] for [=this=]'s [=PaintTimingMixin/paint timing info=].
 
 The <dfn attribute>identifier</dfn> attribute must return the value of [=this=]'s [=ContainerTiming/identifier=].
 
@@ -162,7 +158,7 @@ The <dfn attribute>intersectionRect</dfn> attribute must return the value of [=t
 
 The <dfn attribute>size</dfn> attribute must return the value of [=this=]'s [=ContainerTiming/size=].
 
-The <dfn attribute>firstRenderTime</dfn> attribute must return the value of [=this=]'s [=ContainerTiming/firstRenderTime=].
+The <dfn attribute>firstRenderTime</dfn> attribute must return the [=default paint timestamp=] for [=this=]'s [=ContainerTiming/firstPaintTimingInfo=].
 
 The <dfn attribute>lastPaintedElement</dfn> attribute must return the value of [=this=]'s [=ContainerTiming/lastPaintedElement=].
 
@@ -234,17 +230,17 @@ This specification defines an internal data structure used by the processing mod
 
 <div dfn-for="Container Timing Record">
 A <dfn export>Container Timing Record</dfn> has these associated concepts:
-* A <dfn>paintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=].
+* A <dfn>paintTimingInfo</dfn> which is a [=/paint timing info=].
 * An <dfn>identifier</dfn> which is a {{DOMString}}.
 * A <dfn>paintedRegion</dfn> which is a [=painted region=], initially empty.
-* A <dfn>lastNewPaintedAreaPaintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=], initially unset.
+* A <dfn>lastNewPaintedAreaPaintTimingInfo</dfn> which is a [=/paint timing info=], initially unset.
 * A <dfn>lastNewPaintedAreaElement</dfn> which is an {{HTMLElement}} or null, initially null.
 * A <dfn>lastNewPaintedAreaSize</dfn> which is a number, initially 0.
 * A <dfn>hasPendingChanges</dfn> which is a boolean, initially false.
     </div>
 
 <div algorithm="create a container timing record">
-To <dfn>create a Container Timing Record</dfn> given a [=PaintTimingMixin/paint timing info=] |paintTimingInfo| and a {{DOMString}} |identifier|, perform the following steps:
+To <dfn>create a Container Timing Record</dfn> given a [=/paint timing info=] |paintTimingInfo| and a {{DOMString}} |identifier|, perform the following steps:
 
 1. Let |record| be a new [=Container Timing Record=].
 2. Set |record|'s [=Container Timing Record/paintTimingInfo=] to |paintTimingInfo|.
@@ -293,7 +289,7 @@ Handle Element Painted for Container Timing {#handle-element-painted}
 ----------------------------------------------------------------------
 
 <div algorithm="handle element painted for container timing">
-When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, and a {{DOMRectReadOnly}} |intersectionRect|, perform the following steps:
+When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, and a {{DOMRectReadOnly}} |intersectionRect|, perform the following steps:
 
 1. Let |window| be |document|'s [=relevant global object=].
 2. If either of |window|'s [=Window/has dispatched scroll event=] or [=Window/has dispatched input event=] is true, return.
@@ -376,7 +372,7 @@ Maybe Update Last New Painted Area {#maybe-update-last-new-painted-area}
 -----------------------------------
 
 <div algorithm="maybe update last new painted area">
-To <dfn>maybe update the last new painted area</dfn> for a [=Container Timing Record=] |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, and a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, perform the following steps:
+To <dfn>maybe update the last new painted area</dfn> for a [=Container Timing Record=] |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, and a [=/paint timing info=] |paintTimingInfo|, perform the following steps:
 
 1. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
 2. If |paintedRegion| fully contains |enclosingRect|, return.
@@ -407,10 +403,10 @@ In order to <dfn>create a Container Timing entry</dfn> given a [=Container Timin
 1. Let |entry| be a new {{PerformanceContainerTiming}} entry with its:
     * {{PerformanceEntry/entryType}} set to "<code>container</code>"
     * {{PerformanceEntry/name}} set to the empty string
-    * {{PerformanceEntry/startTime}} set to |record|'s [=Container Timing Record/lastNewPaintedAreaPaintTimingInfo=]'s {{PaintTimingMixin/paintTime}}
+    * [=PaintTimingMixin/paint timing info=] set to |record|'s [=Container Timing Record/lastNewPaintedAreaPaintTimingInfo=]
     * {{PerformanceEntry/duration}} set to 0
     * {{PerformanceContainerTiming/identifier}} set to |record|'s [=Container Timing Record/identifier=]
-    * {{PerformanceContainerTiming/firstRenderTime}} set to |record|'s [=Container Timing Record/paintTimingInfo=]'s {{PaintTimingMixin/paintTime}}
+    * [=ContainerTiming/firstPaintTimingInfo=] set to |record|'s [=Container Timing Record/paintTimingInfo=]
     * {{PerformanceContainerTiming/intersectionRect}} set to the bounding rectangle of |record|'s [=Container Timing Record/paintedRegion=]
     * {{PerformanceContainerTiming/size}} set to the total area, in square CSS pixels, of |record|'s [=Container Timing Record/paintedRegion=]
     * {{PerformanceContainerTiming/lastPaintedElement}} set to |record|'s [=Container Timing Record/lastNewPaintedAreaElement=]
