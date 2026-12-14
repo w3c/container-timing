@@ -130,7 +130,7 @@ We will also keep an eye on the [TodoMVC React Complex DOM](https://github.com/W
 | 3   | 17.24         | 28.98        |
 | Avg | 17.24         | 26.68        |
 
-![speedometer-test](./docs/speedometer-test.png)
+![speedometer-test](./speedometer-test.png)
 
 ## Conclusion
 
@@ -145,7 +145,7 @@ Overall we can see fairly low impact when observing all text and image elements 
 
 ### Performance Element Timing objects are retained
 
-![img](./docs/retainers.png)
+![img](./retainers.png)
 
 Despite these `PerformanceElementTiming` Objects not being referenced they will still exist in the heap.
 
