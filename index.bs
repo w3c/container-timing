@@ -348,10 +348,11 @@ This specification defines an internal data structure used by the processing mod
 A <dfn export>Container Timing Record</dfn> has these associated concepts:
 * A <dfn>paintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=].
 * An <dfn>identifier</dfn> which is a {{DOMString}}.
-* A <dfn>paintedRegion</dfn> which is a [=painted region=], initially empty.
+* A <dfn>paintedRegion</dfn> which is a [=painted region=], initially empty. It only includes paints from frames whose entries have already been emitted.
+* A <dfn>framePaintedRegion</dfn> which is a [=painted region=], initially empty. It accumulates the paints of the current frame until they are merged into [=Container Timing Record/paintedRegion=] when entries are emitted.
 * A <dfn>lastNewPaintedAreaPaintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=], initially unset.
 * A <dfn>largestNewElement</dfn> which is an {{Element}} or null, initially null.
-* A <dfn>largestNewElementNewArea</dfn> which is a number, initially 0. This is the area that [=Container Timing Record/largestNewElement=] added to the [=painted region=].
+* A <dfn>largestNewElementNewArea</dfn> which is a number, initially 0. This is the area of [=Container Timing Record/largestNewElement=]'s painted rectangle that was not already in [=Container Timing Record/paintedRegion=] at the start of the current frame.
 * A <dfn>largestNewElementSize</dfn> which is a number, initially 0. This is the area of [=Container Timing Record/largestNewElement=]'s own painted rectangle.
 * A <dfn>largestNewElementImageRecord</dfn> which is a [=pending image record=] or null, initially null.
 * A <dfn>largestContentfulPaintCandidate</dfn> which is a [=largest contentful paint candidate=] or null, initially null.
@@ -439,12 +440,14 @@ When asked to emit container timing entries for a {{Document}} |document|, perfo
 1. If |document| does not have pending container timing changes, return.
 2. [=map/For each=] |containerRoot| → |record| of |document|'s <a>container root records map</a>:
     1. If |record|'s [=Container Timing Record/hasPendingChanges=] is false, continue.
-    2. <a>Create a Container Timing entry</a> given |record| and |containerRoot|.
-    3. Set |record|'s [=Container Timing Record/hasPendingChanges=] to false.
-    4. Set |record|'s [=Container Timing Record/largestNewElement=] to null.
-    5. Set |record|'s [=Container Timing Record/largestNewElementNewArea=] to 0.
-    6. Set |record|'s [=Container Timing Record/largestNewElementSize=] to 0.
-    7. Set |record|'s [=Container Timing Record/largestNewElementImageRecord=] to null.
+    2. Set |record|'s [=Container Timing Record/paintedRegion=] to the union of |record|'s [=Container Timing Record/paintedRegion=] and |record|'s [=Container Timing Record/framePaintedRegion=].
+    3. <a>Create a Container Timing entry</a> given |record| and |containerRoot|.
+    4. Set |record|'s [=Container Timing Record/hasPendingChanges=] to false.
+    5. Set |record|'s [=Container Timing Record/framePaintedRegion=] to an empty region.
+    6. Set |record|'s [=Container Timing Record/largestNewElement=] to null.
+    7. Set |record|'s [=Container Timing Record/largestNewElementNewArea=] to 0.
+    8. Set |record|'s [=Container Timing Record/largestNewElementSize=] to 0.
+    9. Set |record|'s [=Container Timing Record/largestNewElementImageRecord=] to null.
 3. Mark the {{Document}} as no longer having pending container timing changes.
         </div>
 
@@ -507,9 +510,9 @@ To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |
     1. Set |record|'s [=Container Timing Record/largestContentfulPaintCandidate=] to |newCandidate|.
     2. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
 5. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
-6. If |paintedRegion| does not fully contain |enclosingRect|:
+6. If the union of |paintedRegion| and |record|'s [=Container Timing Record/framePaintedRegion=] does not fully contain |enclosingRect|:
     1. Let |newPaintedArea| be the area of |enclosingRect| that is not already contained in |paintedRegion|.
-    2. Set |record|'s [=Container Timing Record/paintedRegion=] to the union of |paintedRegion| and |enclosingRect|.
+    2. Set |record|'s [=Container Timing Record/framePaintedRegion=] to the union of |record|'s [=Container Timing Record/framePaintedRegion=] and |enclosingRect|.
     3. Set |record|'s [=Container Timing Record/lastNewPaintedAreaPaintTimingInfo=] to |paintTimingInfo|.
     4. If |newPaintedArea| is greater than |record|'s [=Container Timing Record/largestNewElementNewArea=]:
         1. Set |record|'s [=Container Timing Record/largestNewElement=] to |element|.
@@ -526,7 +529,7 @@ To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |
 
 Note: The [=painted region=], and so {{PerformanceContainerTiming/size}}, is built from the raw, viewport-clipped intersection rectangle of every contributing paint. It does not use the Largest Contentful Paint effective visual size or heuristics, which only apply to {{PerformanceContainerTiming/largestContentfulPaint}}. If the [=container root=] is the <code>body</code> element, its {{PerformanceContainerTiming/largestContentfulPaint}} is expected to match the document's largest contentful paint.
 
-Note: {{PerformanceContainerTiming/largestNewElementPaint}} is the element that contributed the largest newly painted area within a single rendering frame. This avoids dependence on implementation-specific paint ordering. It is intended to help developers investigate what is driving updates on a large or complex [=container root=] (e.g. a table). The [=Container Timing Record/largestNewElementNewArea=] is reset after entries are emitted so that each frame's comparison starts fresh.
+Note: {{PerformanceContainerTiming/largestNewElementPaint}} is the element that contributed the largest newly painted area within a single rendering frame. Every paint in a frame is compared against the [=Container Timing Record/paintedRegion=] as it was at the start of that frame, not against other paints from the same frame, so the result does not depend on implementation-specific paint ordering. It is intended to help developers investigate what is driving updates on a large or complex [=container root=] (e.g. a table). The [=Container Timing Record/largestNewElementNewArea=] is reset after entries are emitted so that each frame's comparison starts fresh.
 
 Issue: A new {{PerformanceContainerTiming/largestContentfulPaint}} that does not grow the [=painted region=] (for example, a real image replacing a placeholder of the same size) updates the [=Container Timing Record=] but does not create a new entry. Whether it should is still being discussed. See <a href="https://github.com/w3c/container-timing/issues/78">#78</a>.
 
