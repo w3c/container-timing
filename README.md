@@ -111,7 +111,7 @@ We now describe precisely what information is exposed via the WebPerf API:
 [Exposed=Window]
 interface PerformanceContainerTiming : PerformanceEntry {
   readonly attribute DOMString identifier;
-  readonly attribute Element? rootElement;
+  readonly attribute HTMLElement? rootElement;
   readonly attribute unsigned long long size;
 
   // Largest element newly painted in this update (raw painted area, no LCP heuristics)
@@ -172,12 +172,13 @@ There is no `intersectionRect`, as there is no direct use case for it yet; it ca
 
 ### Getting the latest entry without an observer
 
-A container root can be asked for its latest entry directly:
+The latest entry for a container root can be read directly from `performance`:
 
 ```webidl
-partial interface Element {
-  // null unless this is a container root with recorded paints
-  PerformanceContainerTiming? getContainerTiming();
+[Exposed=Window]
+partial interface Performance {
+  // null unless element is a container root in this document with recorded paints
+  PerformanceContainerTiming? getContainerTiming(HTMLElement element);
 };
 ```
 
@@ -187,7 +188,7 @@ This means scripts that load late, or analytics code that only needs the final v
 addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "hidden") return;
   const roots = document.querySelectorAll("[containertiming]");
-  const report = [...roots].map((root) => root.getContainerTiming());
+  const report = [...roots].map((root) => performance.getContainerTiming(root));
   navigator.sendBeacon("/rum", JSON.stringify(report));
 });
 ```

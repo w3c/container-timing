@@ -100,13 +100,13 @@ The attribute should be set before the element is added to the document (in HTML
 </div>
 
 <div class="example">
-A [=container root=] can also be asked for its latest entry directly with {{Element/getContainerTiming()}}, without a {{PerformanceObserver}}. For example, to report the latest timing of every container root when the page is hidden:
+The latest entry for a [=container root=] can also be read directly with {{Performance/getContainerTiming()}}, without a {{PerformanceObserver}}. For example, to report the latest timing of every container root when the page is hidden:
 
 ```js
 addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "hidden") return;
   const roots = document.querySelectorAll("[containertiming]");
-  const report = [...roots].map((root) => root.getContainerTiming());
+  const report = [...roots].map((root) => performance.getContainerTiming(root));
   navigator.sendBeacon("/rum", JSON.stringify(report));
 });
 ```
@@ -146,7 +146,7 @@ The {{PerformanceContainerTiming}} Interface {#performance-container-timing}
 [Exposed=Window]
 interface PerformanceContainerTiming : PerformanceEntry {
     readonly attribute DOMString identifier;
-    readonly attribute Element? rootElement;
+    readonly attribute HTMLElement? rootElement;
     readonly attribute unsigned long long size;
     readonly attribute ContentfulPaint largestNewElementPaint;
     readonly attribute LargestContentfulPaint? largestContentfulPaint;
@@ -164,7 +164,7 @@ Note: {{PerformanceContainerTiming/size}} is expressed in square CSS pixels, con
 Each {{PerformanceContainerTiming}} object has these associated concepts:
 * An <dfn for="ContainerTiming">identifier</dfn> initially set to an empty string.
 * A <dfn for="ContainerTiming">size</dfn> initially set to 0.
-* A <dfn for="ContainerTiming">rootElement</dfn> containing the associated {{Element}} that is the container root, initially set to <code>null</code>.
+* A <dfn for="ContainerTiming">rootElement</dfn> containing the associated {{HTMLElement}} that is the container root, initially set to <code>null</code>.
 * A <dfn for="ContainerTiming">largestNewElementPaint</dfn> containing a {{ContentfulPaint}}.
 * A <dfn for="ContainerTiming">largestContentfulPaint</dfn> containing a {{LargestContentfulPaint}} or <code>null</code>, initially set to <code>null</code>.
 * A <dfn for="ContainerTiming">firstContentfulPaint</dfn> containing a {{PerformancePaintTiming}}.
@@ -316,28 +316,28 @@ The <dfn attribute lt="containerTiming|containertiming">containerTiming</dfn> at
 The <dfn attribute lt="containerTimingIgnore|containertimingignore">containerTimingIgnore</dfn> attribute, when present, marks the element and its descendants as an [=ignored subtree=] that should not contribute to container timing measurements for ancestor [=container roots=].
 </div>
 
-Extensions to the {{Element}} Interface {#extensions-to-dom-element}
---------------------------------------------------------------------
+Extensions to the {{Performance}} Interface {#extensions-to-performance}
+-----------------------------------------------------------------------
 
-<em>This section will be removed once the [[DOM]] specification has been modified.</em>
-
-We extend the {{Element}} interface as follows:
+We extend the {{Performance}} interface as follows:
 
 <pre class="idl">
-partial interface Element {
-    PerformanceContainerTiming? getContainerTiming();
+[Exposed=Window]
+partial interface Performance {
+    PerformanceContainerTiming? getContainerTiming(HTMLElement element);
 };
 </pre>
 
 <div algorithm="getContainerTiming()">
-The <dfn method for="Element">getContainerTiming()</dfn> method steps are:
+The <dfn method for="Performance">getContainerTiming(|element|)</dfn> method steps are:
 
-1. Let |document| be [=this=]'s [=Node/node document=].
-2. If |document|'s [=container root records map=] does not contain an entry for [=this=], return null.
-3. Return the [=Container Timing Record/latestEntry=] of the [=Container Timing Record=] for [=this=] in |document|'s [=container root records map=].
+1. Let |document| be |element|'s [=Node/node document=].
+2. If |document| is not [=this=]'s [=relevant global object=]'s [=associated Document=], return null.
+3. If |document|'s [=container root records map=] does not contain an entry for |element|, return null.
+4. Return the [=Container Timing Record/latestEntry=] of the [=Container Timing Record=] for |element| in |document|'s [=container root records map=].
     </div>
 
-Note: {{Element/getContainerTiming()}} returns null if [=this=] is not a [=container root=], if no entry has been created for it yet, or if it has been disconnected or had its {{HTMLElement/containerTiming}} attribute removed. It allows scripts that load late, or that only need the latest value, to read a container root's timing without a {{PerformanceObserver}}.
+Note: {{Performance/getContainerTiming()}} returns null if the element belongs to a different document, if it is not a [=container root=], if no entry has been created for it yet, or if it has been disconnected or had its {{HTMLElement/containerTiming}} attribute removed. It allows scripts that load late, or that only need the latest value, to read a container root's timing without a {{PerformanceObserver}}.
 
 Container Timing Record {#container-timing-record}
 -----------------------
