@@ -19,6 +19,7 @@ urlPrefix: https://w3c.github.io/performance-timeline/; spec: PERFORMANCE-TIMELI
     type: dfn; url: #performance-entry-buffer; text: performance entry buffer;
     type: dfn; for: Performance; url: #relevant-performance-entry-tuple; text: relevant performance entry tuple;
 urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
+    type: attribute; for: PaintTimingMixin; url: #dom-painttimingmixin-rendertime; text: renderTime;
     type: dfn; url: #pending-image-record; text: pending image record;
     type: dfn; for: pending image record; url: #pending-image-record-element; text: element;
     type: dfn; url: #set-of-owned-text-nodes; text: set of owned text nodes;
@@ -171,7 +172,7 @@ The {{PerformanceEntry/name}} attribute's getter must return the empty string.
 
 The {{PerformanceEntry/duration}} attribute must return 0.
 
-The {{PerformanceEntry/startTime}} attribute's getter must return the [=default paint timestamp=] for [=this=]'s [=PaintTimingMixin/paint timing info=].
+The {{PerformanceEntry/startTime}} attribute's getter must return the value of [=this=]'s {{PaintTimingMixin/renderTime}}.
 
 The <dfn attribute>identifier</dfn> attribute must return the value of [=this=]'s [=ContainerTiming/identifier=].
 
@@ -235,7 +236,7 @@ The {{PerformanceEntry/name}} attribute's getter must return the empty string.
 
 The {{PerformanceEntry/duration}} attribute must return 0.
 
-The {{PerformanceEntry/startTime}} attribute's getter must return the [=default paint timestamp=] for [=this=]'s [=PaintTimingMixin/paint timing info=].
+The {{PerformanceEntry/startTime}} attribute's getter must return the value of [=this=]'s {{PaintTimingMixin/renderTime}}.
 
 The <dfn attribute>loadTime</dfn> attribute must return the value of [=this=]'s [=ContentfulPaintConcept/loadTime=].
 
@@ -254,8 +255,6 @@ The <dfn attribute>url</dfn> attribute must return the value of [=this=]'s [=Con
 When {{ContentfulPaint/toJSON()}} is called, run [=default toJSON steps=].
 
 </div>
-
-Note: There is no <code>renderTime</code> attribute, since {{PaintTimingMixin}} provides {{PaintTimingMixin/paintTime}} and {{PaintTimingMixin/presentationTime}}, and {{PerformanceEntry/startTime}} returns the [=default paint timestamp=].
 
 Note: The user agent needs to maintain the <a>container root records map</a> so that removed content does not introduce memory leaks. In particular, it can tie the lifetime of the entries to weak pointers to the {{HTMLElement}}s so that they can be cleaned up sometime after the {{HTMLElement}}s are removed. Since the map is not exposed to web developers, this does not expose garbage collection timing.
 
