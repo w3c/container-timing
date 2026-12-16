@@ -19,13 +19,9 @@ urlPrefix: https://w3c.github.io/performance-timeline/; spec: PERFORMANCE-TIMELI
     type: dfn; url: #performance-entry-buffer; text: performance entry buffer;
     type: dfn; for: Performance; url: #relevant-performance-entry-tuple; text: relevant performance entry tuple;
 urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
-    type: dfn; url: #paint-timing-info; text: paint timing info;
-    type: dfn; for: PaintTimingMixin; url: #painttimingmixin-paint-timing-info; text: paint timing info;
-    type: dfn; url: #exposed-for-paint-timing; text: exposed for paint timing;
     type: dfn; url: #pending-image-record; text: pending image record;
     type: dfn; for: pending image record; url: #pending-image-record-element; text: element;
     type: dfn; url: #set-of-owned-text-nodes; text: set of owned text nodes;
-    type: dfn; url: #default-paint-timestamp; text: default paint timestamp;
     type: dfn; for: pending image record; url: #pending-image-record-request; text: request;
     type: dfn; for: pending image record; url: #pending-image-record-loadtime; text: loadTime;
 urlPrefix: https://w3c.github.io/largest-contentful-paint/; spec: LARGEST-CONTENTFUL-PAINT;
@@ -346,11 +342,11 @@ This specification defines an internal data structure used by the processing mod
 
 <div dfn-for="Container Timing Record">
 A <dfn export>Container Timing Record</dfn> has these associated concepts:
-* A <dfn>paintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=].
+* A <dfn>paintTimingInfo</dfn> which is a [=/paint timing info=].
 * An <dfn>identifier</dfn> which is a {{DOMString}}.
 * A <dfn>paintedRegion</dfn> which is a [=painted region=], initially empty. It only includes paints from frames whose entries have already been emitted.
 * A <dfn>framePaintedRegion</dfn> which is a [=painted region=], initially empty. It accumulates the paints of the current frame until they are merged into [=Container Timing Record/paintedRegion=] when entries are emitted.
-* A <dfn>lastNewPaintedAreaPaintTimingInfo</dfn> which is a [=PaintTimingMixin/paint timing info=], initially unset.
+* A <dfn>lastNewPaintedAreaPaintTimingInfo</dfn> which is a [=/paint timing info=], initially unset.
 * A <dfn>largestNewElement</dfn> which is an {{Element}} or null, initially null.
 * A <dfn>largestNewElementNewArea</dfn> which is a number, initially 0. This is the area of [=Container Timing Record/largestNewElement=]'s painted rectangle that was not already in [=Container Timing Record/paintedRegion=] at the start of the current frame.
 * A <dfn>largestNewElementSize</dfn> which is a number, initially 0. This is the area of [=Container Timing Record/largestNewElement=]'s own painted rectangle.
@@ -363,7 +359,7 @@ A <dfn export>Container Timing Record</dfn> has these associated concepts:
     </div>
 
 <div algorithm="create a container timing record">
-To <dfn>create a Container Timing Record</dfn> given a {{Document}} |document|, a [=PaintTimingMixin/paint timing info=] |paintTimingInfo| and a {{DOMString}} |identifier|, perform the following steps:
+To <dfn>create a Container Timing Record</dfn> given a {{Document}} |document|, a [=/paint timing info=] |paintTimingInfo| and a {{DOMString}} |identifier|, perform the following steps:
 
 1. Let |record| be a new [=Container Timing Record=].
 2. Set |record|'s [=Container Timing Record/paintTimingInfo=] to |paintTimingInfo|.
@@ -414,7 +410,7 @@ Handle Element Painted for Container Timing {#handle-element-painted}
 ----------------------------------------------------------------------
 
 <div algorithm="handle element painted for container timing">
-When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, and a [=pending image record=] or null |imageRecord| (null when |element| painted text), perform the following steps:
+When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, and a [=pending image record=] or null |imageRecord| (null when |element| painted text), perform the following steps:
 
 1. Let |window| be |document|'s [=relevant global object=].
 2. If either of |window|'s [=Window/has dispatched scroll event=] or [=Window/has dispatched input event=] is true, return.
@@ -501,7 +497,7 @@ Update the Container Timing Record {#update-container-timing-record}
 -----------------------------------
 
 <div algorithm="update the container timing record">
-To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, and a [=PaintTimingMixin/paint timing info=] |paintTimingInfo|, perform the following steps:
+To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, and a [=/paint timing info=] |paintTimingInfo|, perform the following steps:
 
 1. Let |paintedImages| be « |imageRecord| » if |imageRecord| is not null, and « » otherwise.
 2. Let |paintedTextNodes| be « |element| » if |imageRecord| is null, and « » otherwise.
