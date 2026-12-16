@@ -407,7 +407,7 @@ Handle Element Painted for Container Timing {#handle-element-painted}
 <div algorithm="handle element painted for container timing">
 When an element is painted and the user agent needs to handle container timing updates, given a {{Document}} |document|, a [=/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, and a [=pending image record=] or null |imageRecord| (null when |element| painted text), perform the following steps:
 
-1. If |element| does not [=Contribute to container timing=], return.
+1. If |element| is in a shadow tree, return.
 2. Let |containerRoot| be the result of <a>get the container root element</a> given |element|.
 3. If |containerRoot| is null, return.
 4. Let |record| be the entry in |document|'s <a>container root records map</a> for |containerRoot|. If no such entry exists, set |record| to the result of <a>create a Container Timing Record</a> given |document|, |paintTimingInfo| and the value of |containerRoot|'s {{HTMLElement/containerTiming}} content attribute; then add (|containerRoot| → |record|) to |document|'s <a>container root records map</a>.
@@ -454,26 +454,6 @@ To <dfn>get the parent container root element</dfn> given an {{HTMLElement}} |el
 3. Return the result of <a>get the container root element</a> given |parent|.
     </div>
 
-Contributes to Container Timing {#contributes-to-container-timing}
---------------------------------
-
-An {{HTMLElement}} <dfn export lt="Contribute to container timing">contributes to the container timing</dfn> of a [=container root=] if all of the following are true:
-
-- It is a descendant of the [=container root=].
-- It is not within an [=ignored subtree=].
-- It is not in a shadow tree.
-
-<div algorithm="determine contribution to container timing">
-To determine whether an {{HTMLElement}} |element| contributes to the container timing of a [=container root=] |containerRoot|:
-
-1. If |element| is null, return false.
-2. If |element| is in a shadow tree, return false.
-3. If |element| is not a descendant of |containerRoot|, return false.
-4. If |element| is within an [=ignored subtree=], return false.
-5. Return true.
-    </div>
-
-
 Getting the container root Element {#getting-container-root-element}
 --------------------------------------
 
@@ -482,8 +462,9 @@ To <dfn>get the container root element</dfn> given an {{HTMLElement}} |element|,
 
 1. If |element| is null, return null.
 2. If |element|'s {{HTMLElement/containerTiming}} content attribute is present, return |element|.
-3. If |element|'s parentElement is not null, return the result of <a>get the container root element</a> given |element|'s parentElement.
-4. Return null.
+3. If |element|'s {{HTMLElement/containerTimingIgnore}} content attribute is present, return null.
+4. If |element|'s parentElement is not null, return the result of <a>get the container root element</a> given |element|'s parentElement.
+5. Return null.
     </div>
 
 Update the Container Timing Record {#update-container-timing-record}
