@@ -7,7 +7,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED" rel="stylesheet">
   <meta content="Bikeshed version e0b165ae4, updated Mon Nov 2 15:16:49 2026 -0800" name="generator">
   <link href="https://w3c.github.io/container-timing/" rel="canonical">
-  <meta content="d4045ef514bd58b40f16f2fda591a17fb990f3b0" name="revision">
+  <meta content="df272038650fc5663a09f92c4e64951d38550fa6" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>/* Boilerplate: style-autolinks */
@@ -780,7 +780,7 @@ var[data-var-color="6"] { --var-vg: #FFBCF2; }
 </p>
    <h1 class="no-ref p-name" id="title">Container Timing API</h1>
    <p id="w3c-state"><a href="https://www.w3.org/standards/types/#ED">Editor’s Draft</a>,
-    <time class="dt-updated" datetime="2026-12-14">14 December 2026</time></p>
+    <time class="dt-updated" datetime="2026-12-16">16 December 2026</time></p>
    <details open>
     <summary>More details about this document</summary>
     <div data-fill-with="spec-metadata">
@@ -1507,9 +1507,9 @@ In order to <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="creat
    <p>Most information provided by this API can already be estimated through existing APIs:</p>
    <ul>
     <li data-md>
-     <p>Element Timing returns first rendering time for images and text.</p>
+     <p><a data-link-type="biblio" href="#biblio-element-timing" title="Element Timing API">[ELEMENT-TIMING]</a> returns first rendering time for annotated images and text (see <a href="https://w3c.github.io/element-timing/#sec-security"><cite>Element Timing API</cite> § 4 Security &amp; privacy considerations</a>).</p>
     <li data-md>
-     <p>Paint Timing API provides related timestamps.</p>
+     <p><a data-link-type="biblio" href="#biblio-paint-timing" title="Paint Timing">[PAINT-TIMING]</a> provides the underlying <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/paint-timing/#painttimingmixin" id="ref-for-painttimingmixin③">PaintTimingMixin</a></code> timestamps, image load timing, and DOM/frame exposure checks (see <a href="https://w3c.github.io/paint-timing/#sec-security"><cite>Paint Timing</cite> § 6 Security &amp; privacy considerations</a>).</p>
     <li data-md>
      <p>The combination of these APIs could approximate container timing information, though less efficiently.</p>
    </ul>
@@ -1523,7 +1523,7 @@ In order to <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="creat
      <p>Timing information more granular than already available through existing Performance APIs</p>
    </ul>
    <h3 class="heading settled" data-level="8.3" id="timing-attacks"><span class="secno">8.3. </span><span class="content">Timing Attacks</span><a class="self-link" href="#timing-attacks"></a></h3>
-   <p>The API uses <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/hr-time/#typedefdef-domhighrestimestamp" id="ref-for-typedefdef-domhighrestimestamp①">DOMHighResTimeStamp</a></code> which may be subject to resolution limitations for security purposes, consistent with other Performance APIs.</p>
+   <p>The API uses <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/hr-time/#typedefdef-domhighrestimestamp" id="ref-for-typedefdef-domhighrestimestamp①">DOMHighResTimeStamp</a></code> and exposes paint timestamps via <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/paint-timing/#painttimingmixin" id="ref-for-painttimingmixin④">PaintTimingMixin</a></code>, inheriting the <a data-link-type="biblio" href="#biblio-hr-time" title="High Resolution Time">[HR-TIME]</a> coarsening, cross-origin isolation, presentation timestamp coarsening, and delayed delivery mitigations described in <a href="https://w3c.github.io/paint-timing/#sec-security"><cite>Paint Timing</cite> § 6 Security &amp; privacy considerations</a>.</p>
    <h3 class="heading settled" data-level="8.4" id="privacy"><span class="secno">8.4. </span><span class="content">Privacy Considerations</span><a class="self-link" href="#privacy"></a></h3>
    <p>The API does not:</p>
    <ul>
@@ -1745,7 +1745,7 @@ In order to <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="creat
      <li><span class="dfn-paneled" id="956a2c19">DOMRectReadOnly</span>
     </ul>
    <li>
-    <a data-link-type="biblio">[HR-TIME-3]</a> defines the following terms:
+    <a data-link-type="biblio">[HR-TIME]</a> defines the following terms:
     <ul>
      <li><span class="dfn-paneled" id="00c8c5e6">DOMHighResTimeStamp</span>
      <li><span class="dfn-paneled" id="7922dea3">Performance</span>
@@ -1827,9 +1827,11 @@ In order to <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="creat
   <dl>
    <dt id="biblio-dom">[DOM]
    <dd>Anne van Kesteren. <a href="https://dom.spec.whatwg.org/"><cite>DOM Standard</cite></a>. Living Standard. URL: <a href="https://dom.spec.whatwg.org/">https://dom.spec.whatwg.org/</a>
+   <dt id="biblio-element-timing">[ELEMENT-TIMING]
+   <dd><a href="https://w3c.github.io/element-timing/"><cite>Element Timing API</cite></a>. Editor's Draft. URL: <a href="https://w3c.github.io/element-timing/">https://w3c.github.io/element-timing/</a>
    <dt id="biblio-geometry-1">[GEOMETRY-1]
    <dd>Sebastian Zartner; Yehonatan Daniv. <a href="https://drafts.csswg.org/geometry/"><cite>Geometry Interfaces Module Level 1</cite></a>. URL: <a href="https://drafts.csswg.org/geometry/">https://drafts.csswg.org/geometry/</a>
-   <dt id="biblio-hr-time-3">[HR-TIME-3]
+   <dt id="biblio-hr-time">[HR-TIME]
    <dd>Yoav Weiss. <a href="https://w3c.github.io/hr-time/"><cite>High Resolution Time</cite></a>. URL: <a href="https://w3c.github.io/hr-time/">https://w3c.github.io/hr-time/</a>
    <dt id="biblio-html">[HTML]
    <dd>Anne van Kesteren; et al. <a href="https://html.spec.whatwg.org/multipage/"><cite>HTML Standard</cite></a>. Living Standard. URL: <a href="https://html.spec.whatwg.org/multipage/">https://html.spec.whatwg.org/multipage/</a>
@@ -1838,7 +1840,7 @@ In order to <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="creat
    <dt id="biblio-largest-contentful-paint">[LARGEST-CONTENTFUL-PAINT]
    <dd>Yoav Weiss. <a href="https://w3c.github.io/largest-contentful-paint/"><cite>Largest Contentful Paint</cite></a>. URL: <a href="https://w3c.github.io/largest-contentful-paint/">https://w3c.github.io/largest-contentful-paint/</a>
    <dt id="biblio-paint-timing">[PAINT-TIMING]
-   <dd>Ian Clelland; Noam Rosenthal. <a href="https://w3c.github.io/paint-timing/"><cite>Paint Timing</cite></a>. URL: <a href="https://w3c.github.io/paint-timing/">https://w3c.github.io/paint-timing/</a>
+   <dd>Michal Mocny; Noam Rosenthal. <a href="https://w3c.github.io/paint-timing/"><cite>Paint Timing</cite></a>. URL: <a href="https://w3c.github.io/paint-timing/">https://w3c.github.io/paint-timing/</a>
    <dt id="biblio-performance-timeline">[PERFORMANCE-TIMELINE]
    <dd>Nicolas Pena Moreno. <a href="https://w3c.github.io/performance-timeline/"><cite>Performance Timeline</cite></a>. URL: <a href="https://w3c.github.io/performance-timeline/">https://w3c.github.io/performance-timeline/</a>
    <dt id="biblio-rfc2119">[RFC2119]
@@ -2100,7 +2102,7 @@ let dfnPanelData = {
 "00c8c5e6": {"dfnID":"00c8c5e6","dfnText":"DOMHighResTimeStamp","external":true,"refSections":[{"refs":[{"id":"ref-for-typedefdef-domhighrestimestamp"}],"title":"6. The ContentfulPaint Interface"},{"refs":[{"id":"ref-for-typedefdef-domhighrestimestamp\u2460"}],"title":"8.3. Timing Attacks"}],"url":"https://w3c.github.io/hr-time/#typedefdef-domhighrestimestamp"},
 "08a90f22": {"dfnID":"08a90f22","dfnText":"entryType","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-performanceentry-entrytype"}],"title":"5. The PerformanceContainerTiming Interface"},{"refs":[{"id":"ref-for-dom-performanceentry-entrytype\u2460"},{"id":"ref-for-dom-performanceentry-entrytype\u2461"}],"title":"6. The ContentfulPaint Interface"},{"refs":[{"id":"ref-for-dom-performanceentry-entrytype\u2462"}],"title":"7.5. Container Timing Record"}],"url":"https://w3c.github.io/performance-timeline/#dom-performanceentry-entrytype"},
 "09c54b53": {"dfnID":"09c54b53","dfnText":"name","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-performanceentry-name"}],"title":"5. The PerformanceContainerTiming Interface"},{"refs":[{"id":"ref-for-dom-performanceentry-name\u2460"},{"id":"ref-for-dom-performanceentry-name\u2461"}],"title":"6. The ContentfulPaint Interface"},{"refs":[{"id":"ref-for-dom-performanceentry-name\u2462"}],"title":"7.5. Container Timing Record"}],"url":"https://w3c.github.io/performance-timeline/#dom-performanceentry-name"},
-"0f3bdec9": {"dfnID":"0f3bdec9","dfnText":"PaintTimingMixin","external":true,"refSections":[{"refs":[{"id":"ref-for-painttimingmixin"}],"title":"5. The PerformanceContainerTiming Interface"},{"refs":[{"id":"ref-for-painttimingmixin\u2460"},{"id":"ref-for-painttimingmixin\u2461"}],"title":"6. The ContentfulPaint Interface"}],"url":"https://w3c.github.io/paint-timing/#painttimingmixin"},
+"0f3bdec9": {"dfnID":"0f3bdec9","dfnText":"PaintTimingMixin","external":true,"refSections":[{"refs":[{"id":"ref-for-painttimingmixin"}],"title":"5. The PerformanceContainerTiming Interface"},{"refs":[{"id":"ref-for-painttimingmixin\u2460"},{"id":"ref-for-painttimingmixin\u2461"}],"title":"6. The ContentfulPaint Interface"},{"refs":[{"id":"ref-for-painttimingmixin\u2462"}],"title":"8.2. Information Exposure"},{"refs":[{"id":"ref-for-painttimingmixin\u2463"}],"title":"8.3. Timing Attacks"}],"url":"https://w3c.github.io/paint-timing/#painttimingmixin"},
 "1372f92a": {"dfnID":"1372f92a","dfnText":"dispatch","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-event-dispatch"}],"title":"7.2. Modifications to the DOM specification"}],"url":"https://dom.spec.whatwg.org/#concept-event-dispatch"},
 "296f3551": {"dfnID":"296f3551","dfnText":"Element","external":true,"refSections":[{"refs":[{"id":"ref-for-element"},{"id":"ref-for-element\u2460"}],"title":"6. The ContentfulPaint Interface"},{"refs":[{"id":"ref-for-element\u2461"}],"title":"7.5. Container Timing Record"}],"url":"https://dom.spec.whatwg.org/#element"},
 "2d4a3f51": {"dfnID":"2d4a3f51","dfnText":"paintTime","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-painttimingmixin-painttime"}],"title":"6. The ContentfulPaint Interface"}],"url":"https://w3c.github.io/paint-timing/#dom-painttimingmixin-painttime"},
