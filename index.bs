@@ -583,8 +583,8 @@ Information Exposure {#information-exposure}
 
 Most information provided by this API can already be estimated through existing APIs:
 
-- Element Timing returns first rendering time for images and text.
-- Paint Timing API provides related timestamps.
+- [[ELEMENT-TIMING]] returns first rendering time for annotated images and text (see [[ELEMENT-TIMING#sec-security]]).
+- [[PAINT-TIMING]] provides the underlying {{PaintTimingMixin}} timestamps, image load timing, and DOM/frame exposure checks (see [[PAINT-TIMING#sec-security]]).
 - The combination of these APIs could approximate container timing information, though less efficiently.
 
 The API does not expose:
@@ -596,7 +596,7 @@ The API does not expose:
 Timing Attacks {#timing-attacks}
 ---------------------------------
 
-The API uses {{DOMHighResTimeStamp}} which may be subject to resolution limitations for security purposes, consistent with other Performance APIs.
+The API uses {{DOMHighResTimeStamp}} and exposes paint timestamps via {{PaintTimingMixin}}, inheriting the [[HR-TIME]] coarsening, cross-origin isolation, presentation timestamp coarsening, and delayed delivery mitigations described in [[PAINT-TIMING#sec-security]].
 
 Privacy Considerations {#privacy}
 ----------------------------------
