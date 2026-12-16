@@ -471,7 +471,7 @@ Update the Container Timing Record {#update-container-timing-record}
 -----------------------------------
 
 <div algorithm="update the container timing record">
-To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, and a [=/paint timing info=] |paintTimingInfo|, perform the following steps:
+To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, a [=/paint timing info=] |paintTimingInfo|, and an optional {{LargestContentfulPaint}} |largestContentfulPaint| (default null), perform the following steps:
 
 1. If |record|'s [=Container Timing Record/firstPaintInputOrScrollCount=] is |document|'s [=relevant global object=]'s [=Window/input or scroll count=]:
     1. Let |paintedImages| be « |imageRecord| » if |imageRecord| is not null, and « » otherwise.
@@ -479,7 +479,8 @@ To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |
     3. Let |newCandidate| be the result of [=compute a new largest contentful paint candidate|computing a new largest contentful paint candidate=] given |document|, |paintedImages|, |paintedTextNodes|, and |record|'s [=Container Timing Record/largestContentfulPaintCandidate=].
     4. If |newCandidate| is not null:
         1. Set |record|'s [=Container Timing Record/largestContentfulPaintCandidate=] to |newCandidate|.
-        2. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
+        2. If |largestContentfulPaint| is null, set |largestContentfulPaint| to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
+        3. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to |largestContentfulPaint|.
     5. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
     6. If |paintedRegion| does not fully contain |enclosingRect|:
         1. Let |newPaintedArea| be the area of |enclosingRect| that is not already contained in |paintedRegion|.
@@ -496,8 +497,10 @@ To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |
 3. Let |parentContainerRoot| be the result of <a>get the parent container root element</a> given |containerRoot|.
 4. If |parentContainerRoot| is null, return.
 5. Let |parentRecord| be the entry in |document|'s <a>container root records map</a> for |parentContainerRoot|. If no such entry exists, set |parentRecord| to the result of <a>create a Container Timing Record</a> given |document|, |paintTimingInfo| and the value of |parentContainerRoot|'s {{HTMLElement/containerTiming}} content attribute; then add (|parentContainerRoot| → |parentRecord|) to |document|'s <a>container root records map</a>.
-6. <a>Update the Container Timing Record</a> |parentRecord| given |document|, |parentContainerRoot|, |element|, |enclosingRect|, |imageRecord|, and |paintTimingInfo|.
+6. <a>Update the Container Timing Record</a> |parentRecord| given |document|, |parentContainerRoot|, |element|, |enclosingRect|, |imageRecord|, |paintTimingInfo|, and |largestContentfulPaint|.
     </div>
+
+Note: The [=largest contentful paint candidate=] only depends on the paint, so every [=container root=] it becomes the largest contentful paint of gets the same {{LargestContentfulPaint}} object: an inner root's {{PerformanceContainerTiming/largestContentfulPaint}} is the same object as its parent's. It is not the entry the document queues for its own largest contentful paint.
 
 Note: The [=painted region=], and so {{PerformanceContainerTiming/size}}, is built from the raw, viewport-clipped intersection rectangle of every contributing paint. It does not use the Largest Contentful Paint effective visual size or heuristics, which only apply to {{PerformanceContainerTiming/largestContentfulPaint}}. If the [=container root=] is the <code>body</code> element, its {{PerformanceContainerTiming/largestContentfulPaint}} is expected to match the document's largest contentful paint, unless the user scrolled or interacted before the <code>body</code> first painted.
 
