@@ -524,7 +524,7 @@ In order to <dfn>create a Container Timing entry</dfn> given a [=Container Timin
     * [=ContentfulPaintConcept/id=] set to |element|'s [=Element/ID=]
     * [=ContentfulPaintConcept/element=] set to |element|
     * If |imageRecord| is not null:
-        * [=ContentfulPaintConcept/url=] set to |imageRecord|'s [=pending image record/request=]'s request URL
+        * [=ContentfulPaintConcept/url=] set to |imageRecord|'s [=pending image record/request=]'s [=image request/current URL=], trimmed to its first 100 characters if the [=url/scheme=] of the result of [=URL parser|parsing=] it is "`data`"
         * [=ContentfulPaintConcept/loadTime=] set to |imageRecord|'s [=pending image record/loadTime=]
         * [=ContentfulPaintConcept/naturalWidth=] and [=ContentfulPaintConcept/naturalHeight=] set to the natural width and natural height of |imageRecord|'s [=pending image record/request=]'s image data
 6. Let |entry| be a new {{PerformanceContainerTiming}} object with |document|'s [=relevant realm=], whose [=PaintTimingMixin/paint timing info=] is |paintTimingInfo|, with its:
@@ -538,6 +538,8 @@ In order to <dfn>create a Container Timing entry</dfn> given a [=Container Timin
 8. Set |record|'s [=Container Timing Record/latestEntry=] to |entry|.
 9. <a>Queue the PerformanceEntry</a> |entry|.
     </div>
+
+Issue: [[LARGEST-CONTENTFUL-PAINT]] does not trim data URLs yet, so for the same image the {{LargestContentfulPaint/url}} of {{PerformanceContainerTiming/largestContentfulPaint}} can be longer than the {{ContentfulPaint/url}} of {{PerformanceContainerTiming/largestNewElementPaint}}. See <a href="https://github.com/w3c/largest-contentful-paint/issues/191">w3c/largest-contentful-paint#191</a>.
 
 Note: Each new entry replaces the previous entry for the same [=container root=] in the performance entry buffer, so the buffer holds at most one {{PerformanceContainerTiming}} entry per container root and memory grows with the number of container roots rather than the number of paints. Observers still receive every entry as it is queued. Entries that have already been created are never modified.
 
