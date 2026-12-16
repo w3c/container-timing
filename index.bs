@@ -510,7 +510,7 @@ To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |
     1. Set |record|'s [=Container Timing Record/largestContentfulPaintCandidate=] to |newCandidate|.
     2. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
 5. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
-6. If the union of |paintedRegion| and |record|'s [=Container Timing Record/framePaintedRegion=] does not fully contain |enclosingRect|:
+6. If |paintedRegion| does not fully contain |enclosingRect|:
     1. Let |newPaintedArea| be the area of |enclosingRect| that is not already contained in |paintedRegion|.
     2. Set |record|'s [=Container Timing Record/framePaintedRegion=] to the union of |record|'s [=Container Timing Record/framePaintedRegion=] and |enclosingRect|.
     3. Set |record|'s [=Container Timing Record/lastNewPaintedAreaPaintTimingInfo=] to |paintTimingInfo|.
