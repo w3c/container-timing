@@ -384,7 +384,7 @@ Removing the containertiming attribute {#removing-containertiming}
 ------------------------------------------------------
 
 <div algorithm="remove containertiming attribute">
-When the {{HTMLElement/containerTiming}} content attribute is removed from an {{HTMLElement}} |element|, perform the following steps:
+When the {{HTMLElement/containerTiming}} content attribute is removed from an {{HTMLElement}} |element|, or its value changes, perform the following steps:
 
 1. Let |document| be |element|'s [=Node/node document=].
 2. If |document|'s [=container root records map=] contains an entry for |element|, remove that entry.
