@@ -1,4 +1,4 @@
-import { showBoundingRect, showRectsOnScreen, clearRects, clearRectsWithDelay } from "../../demo-overlays/demo-overlays.js";
+import { showContainerTimingEntry } from "../../demo-overlays/demo-overlays.js";
 window.ctDebug = true;
 
 const queryString = window.location.search;
@@ -7,14 +7,8 @@ const urlParams = new URLSearchParams(window.location.search);
 const nativeObserver = new PerformanceObserver((v) => {
   const entries = v.getEntries();
   console.log(entries);
-  clearRects();
   entries.forEach((entry) => {
-    showBoundingRect(entry.intersectionRect);
-    const rects = entry?.damagedRects;
-    if (rects) {
-      showRectsOnScreen(rects);
-    }
-    clearRectsWithDelay(15000);
+    showContainerTimingEntry(entry);
   });
 });
 
