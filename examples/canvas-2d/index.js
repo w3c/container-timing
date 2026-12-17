@@ -1,3 +1,5 @@
+import { showContainerTimingEntry } from "../../demo-overlays/demo-overlays.js";
+
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
@@ -26,6 +28,9 @@ ctx.fillText("2D Canvas", 200, 270);
 const observer = new PerformanceObserver((list) => {
   list.getEntries().forEach((entry) => {
     console.log(entry);
+    if (entry.entryType === "container") {
+      showContainerTimingEntry(entry);
+    }
   });
 });
 

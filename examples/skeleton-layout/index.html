@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Skeleton Layout Replacement</title>
+    <link rel="stylesheet" href="../../demo-overlays/demo-overlays.css" />
     <style>
       body {
         font-family: Arial, Helvetica, sans-serif;
@@ -107,7 +108,7 @@
     </style>
   </head>
   <body>
-    <h1>Skeleton Layout -> Real Content (Low Entropy Ignore Test)</h1>
+    <h1>Skeleton Layout -> Real Content</h1>
     <div class="card" containertiming="article" id="article">
       <div class="skeleton" id="skeleton">
         <div class="skeleton-container">
@@ -123,9 +124,9 @@
       <div id="real" hidden></div>
     </div>
     <p class="note">
-      This example mounts a low-entropy skeleton layout first. After 5s it swaps
-      in real content. Container Timing entries before the swap should ignore
-      the solid-color skeleton blocks (if low entropy filtering is working).
+      This example mounts a skeleton layout first. After 5s it swaps in real
+      content. The skeleton blocks are CSS gradients, which are not contentful,
+      so there should be no Container Timing entries before the swap.
       Open DevTools console to inspect emitted entries.
     </p>
     <script type="module" src="./index.js"></script>

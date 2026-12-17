@@ -1,16 +1,10 @@
-import { showBoundingRect, showRectsOnScreen, clearRects, clearRectsWithDelay } from "../../demo-overlays/demo-overlays.js";
+import { showContainerTimingEntry } from "../../demo-overlays/demo-overlays.js";
 window.ctDebug = true;
 
 const observer = new PerformanceObserver((list) => {
-  clearRects();
   list.getEntries().forEach((entry) => {
     console.log(entry);
-    showBoundingRect(entry.intersectionRect);
-    const rects = entry?.damagedRects;
-    if (rects) {
-      showRectsOnScreen(rects);
-    }
-    clearRectsWithDelay(15000);
+    showContainerTimingEntry(entry);
   });
 });
 
