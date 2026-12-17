@@ -191,7 +191,7 @@ addEventListener("visibilitychange", () => {
 });
 ```
 
-Call it before the element is removed; afterwards it returns `null`. This follows the same pattern as `PerformanceSoftNavigation.getLargestInteractionContentfulPaint()`.
+It returns the latest entry that has already been delivered to observers, so its `presentationTime` is final; a frame that has been painted but not yet presented is not reflected until it is. Call it before the element is removed; afterwards it returns `null`. This follows the same pattern as `PerformanceSoftNavigation.getLargestInteractionContentfulPaint()`.
 
 Along with this, the timeline buffers only one entry per container root, and that entry is replaced each time the container updates. Today each paint adds a new entry up to a limit. With one entry per root, memory grows with the number of roots, not the number of paints.
 
