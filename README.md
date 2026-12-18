@@ -101,6 +101,8 @@ It is strongly encouraged to set the attribute before the element is added to th
 
 This is the preferred method of annotating container roots, as it gives developers the power to decide which elements they consider important.
 
+Only HTML elements can be container roots ([#63](https://github.com/w3c/container-timing/issues/63)). The paints of SVG and MathML content count for the nearest HTML container root above them, so to time an inline `<svg>` on its own, wrap it in an element such as a `<div>` with `containertiming`.
+
 ### PerformanceContainerTiming
 
 We now describe precisely what information is exposed via the WebPerf API:
@@ -131,10 +133,10 @@ PerformanceContainerTiming includes PaintTimingMixin;
 - `duration`: Always `0`
 - `identifier`: The value of the element's `containertiming` attribute (empty string if it does not have it)
 - `rootElement`: The container root, or `null` if it is no longer connected
-- `size`: The area of the combined region painted so far within this container. This is computed from the raw, viewport-clipped `intersectionRect` of each contentful paint, _not_ from LCP's effective visual size, so every eligible paint counts towards it.
+- `size`: The area of the combined region painted so far within this container. This is computed from the raw, viewport-clipped `intersectionRect` of each contentful paint, _not_ from LCP's effective visual size. Every paint of contentful content counts towards it: images, text, canvas, video, SVG and so on, each time it paints, so content that moves into an area not painted before grows it too.
 - `largestNewElementPaint`: The element that contributed the largest newly painted area in this update, as a [`ContentfulPaint`](#contentfulpaint). The new area is measured against the area painted by earlier frames, so the order of the paints of a frame does not matter. This uses raw intersection areas and none of the LCP heuristics. It is non-nullable, because an entry is only emitted when the painted region grows. Replaces `lastPaintedElement`.
 - `largestContentfulPaint`: The container's overall largest contentful paint candidate so far, as a [`LargestContentfulPaint`](https://w3c.github.io/largest-contentful-paint/#sec-largest-contentful-paint-interface). This uses real LCP semantics and heuristics (effective visual size, low-entropy images, full-viewport exclusion, upscaling penalty, and so on). Putting `containertiming` on `<body>` should give the same value as page-level LCP. It is nullable, because the container region counts paints that LCP ignores: a container that has only painted a low-entropy placeholder or a full-viewport background has no LCP candidate yet. Nested container roots share the same `LargestContentfulPaint` object: an inner root's `largestContentfulPaint` is the same object as its parent's. It is not the entry queued for the page's own LCP.
-- `firstContentfulPaint`: A [`PerformancePaintTiming`](https://developer.mozilla.org/en-US/docs/Web/API/PerformancePaintTiming) named `"first-contentful-paint"` for the container's first contentful paint. It stays the same for a given container root. Replaces `firstRenderTime`.
+- `firstContentfulPaint`: A [`PerformancePaintTiming`](https://developer.mozilla.org/en-US/docs/Web/API/PerformancePaintTiming) named `"first-contentful-paint"` for the container's first contentful paint. As with the page's first contentful paint, it can be any contentful content, such as a canvas or a video frame. It stays the same for a given container root. Replaces `firstRenderTime`.
 
 The nested `ContentfulPaint`, `LargestContentfulPaint` and `PerformancePaintTiming` objects are never queued to the performance timeline themselves; they only exist as attributes of a container entry (the same pattern as `InteractionContentfulPaint`).
 
@@ -161,9 +163,9 @@ ContentfulPaint includes PaintTimingMixin;
 
 - `paintTime` / `presentationTime`: When the element was painted and presented, from `PaintTimingMixin`. `startTime` is the presentation time, or the paint time if the browser doesn't support presentation time. There is no separate `renderTime`, since the mixin covers it.
 - `size`: The area of the element's raw, viewport-clipped painted rect
-- `naturalWidth` / `naturalHeight`: The image's intrinsic size, or `0` for text
-- `url`: The image's URL, or empty string for text. `data:` URLs are trimmed to their first 100 characters. `LargestContentfulPaint` doesn't trim them yet ([w3c/largest-contentful-paint#191](https://github.com/w3c/largest-contentful-paint/issues/191)), so for the same image the `url` of `largestContentfulPaint` can be longer.
-- `loadTime`: When the image finished loading, or `0` for text
+- `naturalWidth` / `naturalHeight`: The image's intrinsic size, or `0` for text and other content that is not an image, such as a canvas or a video frame
+- `url`: The image's URL, or empty string for text and other content that is not an image. `data:` URLs are trimmed to their first 100 characters. `LargestContentfulPaint` doesn't trim them yet ([w3c/largest-contentful-paint#191](https://github.com/w3c/largest-contentful-paint/issues/191)), so for the same image the `url` of `largestContentfulPaint` can be longer.
+- `loadTime`: When the image finished loading, or `0` for text and other content that is not an image
 - `id` / `element`: The element's ID and the element itself (`null` if it is no longer connected)
 
 There is no `intersectionRect`, as there is no direct use case for it yet; it can be added later if one comes up. This does not depend on the `elementtiming` attribute, its algorithms, or the `"element"` entry type. Later, this could become a shared base for the contentful paint entries, which already have most of these fields in common (for example `LargestContentfulPaint`). The name is still open (see [#78](https://github.com/w3c/container-timing/issues/78)).
