@@ -245,7 +245,9 @@ Container Timing is now available in Chrome Canary behind a flag. To enable it:
 
 ### Running the examples
 
-Once you have the browser running with Container Timing enabled, you can run:
+The examples are published at https://w3c.github.io/container-timing/examples/. Open them in a browser with Container Timing enabled.
+
+To run them locally instead, once you have the browser running with Container Timing enabled, you can run:
 
 - `$ npm i`
 - `$ npm run start`
