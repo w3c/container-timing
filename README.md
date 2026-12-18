@@ -133,7 +133,7 @@ PerformanceContainerTiming includes PaintTimingMixin;
 - `rootElement`: The container root, or `null` if it is no longer connected
 - `size`: The area of the combined region painted so far within this container. This is computed from the raw, viewport-clipped `intersectionRect` of each contentful paint, _not_ from LCP's effective visual size, so every eligible paint counts towards it.
 - `largestNewElementPaint`: The element that contributed the largest newly painted area in this update, as a [`ContentfulPaint`](#contentfulpaint). The new area is measured against the area painted by earlier frames, so the order of the paints of a frame does not matter. This uses raw intersection areas and none of the LCP heuristics. It is non-nullable, because an entry is only emitted when the painted region grows. Replaces `lastPaintedElement`.
-- `largestContentfulPaint`: The container's overall largest contentful paint candidate so far, as a [`LargestContentfulPaint`](https://w3c.github.io/largest-contentful-paint/#sec-largest-contentful-paint-interface). This uses real LCP semantics and heuristics (effective visual size, low-entropy images, full-viewport exclusion, upscaling penalty, and so on). Putting `containertiming` on `<body>` should give the same value as page-level LCP. It is nullable, because the container region counts paints that LCP ignores: a container that has only painted a low-entropy placeholder or a full-viewport background has no LCP candidate yet.
+- `largestContentfulPaint`: The container's overall largest contentful paint candidate so far, as a [`LargestContentfulPaint`](https://w3c.github.io/largest-contentful-paint/#sec-largest-contentful-paint-interface). This uses real LCP semantics and heuristics (effective visual size, low-entropy images, full-viewport exclusion, upscaling penalty, and so on). Putting `containertiming` on `<body>` should give the same value as page-level LCP. It is nullable, because the container region counts paints that LCP ignores: a container that has only painted a low-entropy placeholder or a full-viewport background has no LCP candidate yet. Nested container roots share the same `LargestContentfulPaint` object: an inner root's `largestContentfulPaint` is the same object as its parent's. It is not the entry queued for the page's own LCP.
 - `firstContentfulPaint`: A [`PerformancePaintTiming`](https://developer.mozilla.org/en-US/docs/Web/API/PerformancePaintTiming) named `"first-contentful-paint"` for the container's first contentful paint. It stays the same for a given container root. Replaces `firstRenderTime`.
 
 The nested `ContentfulPaint`, `LargestContentfulPaint` and `PerformancePaintTiming` objects are never queued to the performance timeline themselves; they only exist as attributes of a container entry (the same pattern as `InteractionContentfulPaint`).
@@ -153,7 +153,7 @@ interface ContentfulPaint : PerformanceEntry {
   readonly attribute unsigned long naturalHeight;
   readonly attribute DOMString id;
   readonly attribute Element? element;
-  readonly attribute DOMString url;
+  readonly attribute USVString url;
   [Default] object toJSON();
 };
 ContentfulPaint includes PaintTimingMixin;
@@ -162,7 +162,7 @@ ContentfulPaint includes PaintTimingMixin;
 - `paintTime` / `presentationTime`: When the element was painted and presented, from `PaintTimingMixin`. `startTime` is the presentation time, or the paint time if the browser doesn't support presentation time. There is no separate `renderTime`, since the mixin covers it.
 - `size`: The area of the element's raw, viewport-clipped painted rect
 - `naturalWidth` / `naturalHeight`: The image's intrinsic size, or `0` for text
-- `url`: The image's request URL, or empty string for text
+- `url`: The image's URL, or empty string for text. `data:` URLs are trimmed to their first 100 characters. `LargestContentfulPaint` doesn't trim them yet ([w3c/largest-contentful-paint#191](https://github.com/w3c/largest-contentful-paint/issues/191)), so for the same image the `url` of `largestContentfulPaint` can be longer.
 - `loadTime`: When the image finished loading, or `0` for text
 - `id` / `element`: The element's ID and the element itself (`null` if it is no longer connected)
 
@@ -206,6 +206,8 @@ If you want wish to ignore parts of the DOM tree you are monitoring, you can add
   <aside containertimingignore>...</aside>
 </div>
 ```
+
+A container root inside an ignored subtree still gets its own entries, but its paints don't count for the container roots above the ignored element. Likewise, an element with both `containertiming` and `containertimingignore` gets its own entries, but its paints don't count for the container roots above it.
 
 ## Life Cycle
 
@@ -277,7 +279,7 @@ Finally, tracking of all rectangles in userspace may not be as efficient as the 
 - Setting the `containertiming` attribute far up the tree could cause a lot of processing. As the depth is infinite, we may need to have some limit or default depth set.
 - ~~We will want to add some way for developers to ignore certain blocks of elements without using an inner container (which would degrade performance).~~
 - ~~As most developers will be using this for startup metrics (similar to LCP), do we want to offer an option to stop tracking on user input?~~ Resolved: container timing stops recording for a container once the user scrolls or interacts with the page after it first painted.
-- ~~As the browser paints in batches, lastPaintedElement may need to be an array of elements.~~ Replaced by `largestNewElementPaint`, the element with the largest newly painted area in an update (selection rule still being finalized in [#53](https://github.com/w3c/container-timing/issues/53) / [#89](https://github.com/w3c/container-timing/issues/89)).
+- ~~As the browser paints in batches, lastPaintedElement may need to be an array of elements.~~ Replaced by `largestNewElementPaint`, the element with the largest newly painted area in an update. Whether to select it by the new area it adds or by its own painted size is still being discussed in [#53](https://github.com/w3c/container-timing/issues/53).
 - ~~Which paints count? Should an element be reported only on its first paint, or should repaints, layout shifts and transforms into new areas also grow the painted region ([#72](https://github.com/w3c/container-timing/issues/72))?~~ Resolved: every paint of any contentful element (images, text, canvas, video, SVG and so on) counts, each time it paints, so content that moves into new areas grows the painted region. Only `largestContentfulPaint` keeps the Largest Contentful Paint rules.
 - Should a new `largestContentfulPaint` candidate that doesn't grow the painted region (for example, a real image replacing a same-sized placeholder) emit an entry?
 
