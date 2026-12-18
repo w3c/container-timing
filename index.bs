@@ -28,6 +28,8 @@ urlPrefix: https://w3c.github.io/paint-timing/; spec: PAINT-TIMING;
     type: dfn; for: pending image record; url: #pending-image-record-loadtime; text: loadTime;
 urlPrefix: https://w3c.github.io/largest-contentful-paint/; spec: LARGEST-CONTENTFUL-PAINT;
     type: dfn; url: #largest-contentful-paint-candidate; text: largest contentful paint candidate;
+    type: dfn; for: largest contentful paint candidate; url: #largest-contentful-paint-candidate-element; text: element;
+    type: dfn; for: largest contentful paint candidate; url: #largest-contentful-paint-candidate-request; text: request;
     type: dfn; url: #compute-a-new-largest-contentful-paint-candidate; text: compute a new largest contentful paint candidate;
     type: dfn; url: #create-a-largestcontentfulpaint-entry; text: create a LargestContentfulPaint entry;
     type: dfn; url: #report-largest-contentful-paint; text: report largest contentful paint;
@@ -298,7 +300,8 @@ We modify the [=mark paint timing=] algorithm as follows.
 Right after the step that runs [=report largest contentful paint=], we add the following steps:
 
 1. For each [=contentful=] element that painted in this rendering update, and for each image, text or other contentful content of the element that painted, run [=handle element painted for container timing=] given |document|, <var ignore="">paintTimingInfo</var>, the element, its intersection rectangle, the [=pending image record=] of the image, or null if the content is not an image, and true if the content is an image whose [=pending image record=] is in <var ignore="">paintedImages</var> or the text of an element in <var ignore="">paintedTextNodes</var>, and false otherwise.
-2. Run [=emit container timing entries=] given |document|.
+2. Run [=update the largest contentful paints=] given |document| and <var ignore="">paintTimingInfo</var>.
+3. Run [=emit container timing entries=] given |document|.
 
 Issue: [[PAINT-TIMING]] does not yet define the list of all contentful content that painted in a rendering update: <var ignore="">paintedImages</var> and <var ignore="">paintedTextNodes</var> only hold images that finished loading and text painted for the first time. The plan is for [=mark paint timing=] to build that list, and to call Container Timing once with it, <var ignore="">paintedImages</var> and <var ignore="">paintedTextNodes</var>. Container Timing would then update the [=painted region=] from the list of all contentful paints, and the [=largest contentful paint candidate=] from <var ignore="">paintedImages</var> and <var ignore="">paintedTextNodes</var>, in two separate steps. See <a href="https://github.com/w3c/paint-timing/issues/136">w3c/paint-timing#136</a>.
 
@@ -366,6 +369,8 @@ A <dfn export>Container Timing Record</dfn> has these associated concepts:
 * A <dfn>largestNewElementNewArea</dfn> which is a number, initially 0. This is the area of [=Container Timing Record/largestNewElement=]'s painted rectangle that was not already in [=Container Timing Record/paintedRegion=] at the start of the current frame.
 * A <dfn>largestNewElementSize</dfn> which is a number, initially 0. This is the area of [=Container Timing Record/largestNewElement=]'s own painted rectangle.
 * A <dfn>largestNewElementImageRecord</dfn> which is a [=pending image record=] or null, initially null.
+* A <dfn>framePaintedImages</dfn> which is an [=ordered set=] of [=pending image records=], initially empty. It collects the images painted in the current frame.
+* A <dfn>framePaintedTextNodes</dfn> which is an [=ordered set=] of [=/elements=], initially empty. It collects the text painted in the current frame.
 * A <dfn>largestContentfulPaintCandidate</dfn> which is a [=largest contentful paint candidate=] or null, initially null.
 * A <dfn>largestContentfulPaint</dfn> which is a {{LargestContentfulPaint}} or null, initially null.
 * A <dfn>firstContentfulPaint</dfn> which is a {{PerformancePaintTiming}} or null, initially null. It is set by the first paint that grows the [=Container Timing Record/paintedRegion=].
@@ -463,6 +468,23 @@ To <dfn id="dfn-emit-container-timing-entries">emit container timing entries</df
 3. Mark the {{Document}} as no longer having pending container timing changes.
         </div>
 
+<div algorithm="update the largest contentful paints">
+To <dfn>update the largest contentful paints</dfn> given a {{Document}} |document| and a [=/paint timing info=] |paintTimingInfo|, perform the following steps:
+
+1. Let |largestContentfulPaints| be an empty [=map=].
+2. [=map/For each=] <var ignore="">containerRoot</var> → |record| of |document|'s <a>container root records map</a>:
+    1. If |record|'s [=Container Timing Record/framePaintedImages=] and [=Container Timing Record/framePaintedTextNodes=] are both empty, continue.
+    2. Let |newCandidate| be the result of [=compute a new largest contentful paint candidate|computing a new largest contentful paint candidate=] given |document|, |record|'s [=Container Timing Record/framePaintedImages=], |record|'s [=Container Timing Record/framePaintedTextNodes=], and |record|'s [=Container Timing Record/largestContentfulPaintCandidate=].
+    3. [=set/Empty=] |record|'s [=Container Timing Record/framePaintedImages=] and [=Container Timing Record/framePaintedTextNodes=].
+    4. If |newCandidate| is null, continue.
+    5. Set |record|'s [=Container Timing Record/largestContentfulPaintCandidate=] to |newCandidate|.
+    6. Let |key| be (|newCandidate|'s [=largest contentful paint candidate/element=], |newCandidate|'s [=largest contentful paint candidate/request=]).
+    7. If |largestContentfulPaints|[|key|] does not [=map/exist=], set it to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
+    8. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to |largestContentfulPaints|[|key|].
+        </div>
+
+Note: As in [[LARGEST-CONTENTFUL-PAINT]], the candidate is computed once per frame from all its paints. So it does not depend on the order of the paints within the frame.
+
 Note: Unlike some other paint timing APIs that may emit multiple entries per painted element, Container Timing accumulates painted regions for each [=container root=] and emits at most one {{PerformanceContainerTiming}} entry per container root per frame. This batching approach is more efficient and provides a holistic view of the container's paint state.
 
 
@@ -496,20 +518,13 @@ Update the Container Timing Record {#update-container-timing-record}
 -----------------------------------
 
 <div algorithm="update the container timing record">
-To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{Element}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, a boolean |isLargestContentfulPaintCandidate|, a [=/paint timing info=] |paintTimingInfo|, and an optional {{LargestContentfulPaint}} |largestContentfulPaint| (default null), perform the following steps:
+To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{Element}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, a boolean |isLargestContentfulPaintCandidate|, and a [=/paint timing info=] |paintTimingInfo|, perform the following steps:
 
 1. If |record|'s [=Container Timing Record/firstPaintInputOrScrollCount=] is |document|'s [=relevant global object=]'s [=Window/input or scroll count=]:
-    1. Let |newCandidate| be null.
-    2. If |isLargestContentfulPaintCandidate| is true:
-        1. Let |paintedImages| be « |imageRecord| » if |imageRecord| is not null, and « » otherwise.
-        2. Let |paintedTextNodes| be « |element| » if |imageRecord| is null, and « » otherwise.
-        3. Set |newCandidate| to the result of [=compute a new largest contentful paint candidate|computing a new largest contentful paint candidate=] given |document|, |paintedImages|, |paintedTextNodes|, and |record|'s [=Container Timing Record/largestContentfulPaintCandidate=].
-    3. If |newCandidate| is not null:
-        1. Set |record|'s [=Container Timing Record/largestContentfulPaintCandidate=] to |newCandidate|.
-        2. If |largestContentfulPaint| is null, set |largestContentfulPaint| to the result of [=create a LargestContentfulPaint entry|creating a LargestContentfulPaint entry=] with |newCandidate|, |paintTimingInfo|, and |document|.
-        3. Set |record|'s [=Container Timing Record/largestContentfulPaint=] to |largestContentfulPaint|.
-    4. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
-    5. If |paintedRegion| does not fully contain |enclosingRect|:
+    1. If |isLargestContentfulPaintCandidate| is true:
+        1. If |imageRecord| is not null, [=set/append=] it to |record|'s [=Container Timing Record/framePaintedImages=]. Otherwise, [=set/append=] |element| to |record|'s [=Container Timing Record/framePaintedTextNodes=].
+    2. Let |paintedRegion| be |record|'s [=Container Timing Record/paintedRegion=].
+    3. If |paintedRegion| does not fully contain |enclosingRect|:
         1. Let |newPaintedArea| be the area of |enclosingRect| that is not already contained in |paintedRegion|.
         2. Set |record|'s [=Container Timing Record/framePaintedRegion=] to the union of |record|'s [=Container Timing Record/framePaintedRegion=] and |enclosingRect|.
         3. Set |record|'s [=Container Timing Record/lastNewPaintedAreaPaintTimingInfo=] to |paintTimingInfo|.
@@ -524,7 +539,7 @@ To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |
 3. Let |parentContainerRoot| be the result of <a>get the parent container root element</a> given |containerRoot|.
 4. If |parentContainerRoot| is null, return.
 5. Let |parentRecord| be the entry in |document|'s <a>container root records map</a> for |parentContainerRoot|. If no such entry exists, set |parentRecord| to the result of <a>create a Container Timing Record</a> given |document|, |paintTimingInfo| and the value of |parentContainerRoot|'s {{HTMLElement/containerTiming}} content attribute; then add (|parentContainerRoot| → |parentRecord|) to |document|'s <a>container root records map</a>.
-6. <a>Update the Container Timing Record</a> |parentRecord| given |document|, |parentContainerRoot|, |element|, |enclosingRect|, |imageRecord|, |isLargestContentfulPaintCandidate|, |paintTimingInfo|, and |largestContentfulPaint|.
+6. <a>Update the Container Timing Record</a> |parentRecord| given |document|, |parentContainerRoot|, |element|, |enclosingRect|, |imageRecord|, |isLargestContentfulPaintCandidate|, and |paintTimingInfo|.
     </div>
 
 Note: The [=largest contentful paint candidate=] only depends on the paint, so every [=container root=] it becomes the largest contentful paint of gets the same {{LargestContentfulPaint}} object: an inner root's {{PerformanceContainerTiming/largestContentfulPaint}} is the same object as its parent's. It is not the entry the document queues for its own largest contentful paint.
