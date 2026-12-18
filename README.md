@@ -222,9 +222,10 @@ Several of these practices come from early users of the origin trial: see Harry 
 
 ### Skeletons and placeholders
 
-Many pages show a skeleton or placeholder while content loads. Whether that counts towards a container depends on what it is made of. Container Timing reports contentful paints: images (including CSS `url()` backgrounds), video, SVG `<image>` and text.
+Many pages show a skeleton or placeholder while content loads. Whether that counts towards a container depends on what it is made of. Container Timing counts every paint of contentful content: images (including CSS `url()` backgrounds), text, video, canvas, SVG and so on.
 
 - **CSS skeletons are ignored.** Solid colours, gradients (animated or not), borders, outlines and shadows are not contentful. A skeleton built from them produces no entries, so the container's first entry, and its `firstContentfulPaint`, come from the real content. See the [skeleton example](./examples/skeleton-layout/).
+- **SVG and canvas skeletons count.** An inline `<svg>` that draws the placeholder shapes, as some skeleton libraries do, or a `<canvas>`, is contentful, so it grows `size` and starts `firstContentfulPaint`. Mark it with `containertimingignore`, or build the skeleton with CSS.
 - **Placeholder images count.** Blurred previews, solid-colour images and animated image spinners are images, so they grow `size` and start `firstContentfulPaint`. If the real image later paints in the same place, it adds no new area, so it creates no new entry; only `largestContentfulPaint` changes ([#78](https://github.com/w3c/container-timing/issues/78)). Mark placeholder images with `containertimingignore`:
 
   ```html
@@ -246,8 +247,9 @@ Many pages show a skeleton or placeholder while content loads. Whether that coun
 
 - **Mark a few meaningful regions.** Put one container root around a list of results rather than one on each card, and avoid the whole application root or `<main>`, where unrelated updates mix.
 - **Ignore what is not part of the content.** Buttons and other controls, ads and decorative parts can be left out with `containertimingignore`.
+- **Ignore animated and moving content.** Every paint into an area not painted before grows the container, so carousels, marquees, content that slides in, and canvas or video animations keep growing `size` and moving `startTime`. Mark them with `containertimingignore`, or keep them outside the container root.
 - **Put `containertiming` on an element that stays.** Removing a container root, or changing its identifier, ends its record: `performance.getContainerTiming(root)` returns `null` and a later paint starts a new one. If a skeleton is replaced by a different element, put the attribute on a wrapper that holds both.
-- **Set the attribute before the element is inserted.** Paints that happened before the element became a container root are not reported.
+- **Set the attribute before the element is inserted.** Paints that happened before the element became a container root are not reported. If that content paints again, it grows `size`, but it never becomes the `largestContentfulPaint`.
 - **Use the identifier to label what you report.** While a container root is connected, `rootElement` tells its entries apart. Once it is removed, `rootElement` is `null`, and only `identifier` is left. It is also what analytics can store, as an element cannot be sent in a beacon.
 - **Read the result before the user interacts.** Each container root stops recording at the first scroll or input after it first painted, as later paints are likely caused by that input rather than by loading.
 
@@ -257,7 +259,7 @@ Each entry describes the container so far, so entries are updates rather than se
 
 - **When did the container start showing content?** `firstContentfulPaint.startTime`.
 - **When did its main content paint?** `largestContentfulPaint.startTime`. This is the best default. Like Largest Contentful Paint, it only changes when a larger candidate paints, it leaves out low-entropy placeholders, and on `<body>` it has the same value as the page's LCP, unless the user scrolled or interacted before `<body>` first painted. It is `null` until the container paints such a candidate.
-- **When did it last grow?** `startTime`. Late lazy-loaded images, ads and small paints keep moving it, so it is better for diagnosis, together with `largestNewElementPaint`, than as the main metric.
+- **When did it last grow?** `startTime`. Late lazy-loaded images, ads, moving content and small paints keep moving it, so it is better for diagnosis, together with `largestNewElementPaint`, than as the main metric.
 
 As with LCP, report the values when the page is hidden. A buffered observer also receives the entries queued before it was created, so keep the latest one for each identifier:
 
@@ -282,7 +284,7 @@ addEventListener("visibilitychange", () => {
 ### What Container Timing does not tell you
 
 - **Whether the container is ready.** A painted container may still be waiting for data, or for its event handlers. Combine it with your own instrumentation, or with Event Timing for responsiveness.
-- **When content outside the viewport appears.** Paints are clipped to the viewport. Content below the fold often first paints just outside it, while the page loads or while the user scrolls towards it, which adds no area, and an element is only reported at its first paint. The scroll also stops recording for the container root. So a container root below the fold is usually not recorded when it scrolls into view. Use Intersection Observer to know when it is seen.
+- **When content outside the viewport appears.** Paints are clipped to the viewport. Content just below the fold is often painted while the page loads, outside the viewport. That adds no area, but it starts recording for the container root, and the scroll that later brings it into view stops it. Content further down may only paint after the scroll, and is then recorded until the next scroll or input. So whether a container root below the fold is recorded depends on how far down it is and on how the user scrolls. Use Intersection Observer to know when it is seen.
 - **How complete the container is.** `size` is an area in square CSS pixels, not a percentage, as the final size of the container is not known.
 
 ## Life Cycle
