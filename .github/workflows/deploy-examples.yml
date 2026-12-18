@@ -1,0 +1,56 @@
+name: Deploy examples
+
+# Publishes the examples and the overlays they use next to the spec, at
+# https://w3c.github.io/container-timing/examples/.
+#
+# The spec is deployed to the gh-pages branch by gh-pages.yml (spec-prod), which
+# does not remove files it did not generate, so the folders deployed here are
+# kept. Each deploy below only replaces its own target folder.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "examples/**"
+      - "demo-overlays/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-examples.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-examples
+  cancel-in-progress: false
+
+jobs:
+  main:
+    name: Build and deploy examples
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy examples
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: public/examples
+          target-folder: examples
+
+      - name: Deploy overlays
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: public/demo-overlays
+          target-folder: demo-overlays
