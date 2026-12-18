@@ -1,3 +1,5 @@
+import { showContainerTimingEntry } from "../../demo-overlays/demo-overlays.js";
+
 const canvas = document.getElementById("canvas");
 const gl = canvas.getContext("webgl");
 
@@ -61,6 +63,9 @@ gl.drawArrays(gl.TRIANGLES, 0, 3);
 const observer = new PerformanceObserver((list) => {
   list.getEntries().forEach((entry) => {
     console.log(entry);
+    if (entry.entryType === "container") {
+      showContainerTimingEntry(entry);
+    }
   });
 });
 
