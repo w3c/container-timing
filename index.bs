@@ -424,7 +424,7 @@ Handle Element Painted for Container Timing {#handle-element-painted}
 ----------------------------------------------------------------------
 
 <div algorithm="handle element painted for container timing">
-To <dfn>handle element painted for container timing</dfn> given a {{Document}} |document|, a [=/paint timing info=] |paintTimingInfo|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, a [=pending image record=] or null |imageRecord| (null when |element| did not paint an image), and a boolean |isLargestContentfulPaintCandidate|, perform the following steps:
+To <dfn>handle element painted for container timing</dfn> given a {{Document}} |document|, a [=/paint timing info=] |paintTimingInfo|, an {{Element}} |element|, a {{DOMRectReadOnly}} |intersectionRect|, a [=pending image record=] or null |imageRecord| (null when |element| did not paint an image), and a boolean |isLargestContentfulPaintCandidate|, perform the following steps:
 
 1. If |element| is in a shadow tree, return.
 2. Let |containerRoot| be the result of <a>get the container root element</a> given |element|.
@@ -480,20 +480,22 @@ Getting the container root Element {#getting-container-root-element}
 --------------------------------------
 
 <div algorithm="get the container root element">
-To <dfn>get the container root element</dfn> given an {{HTMLElement}} |element|, perform the following steps:
+To <dfn>get the container root element</dfn> given an {{Element}} |element|, perform the following steps:
 
 1. If |element| is null, return null.
-2. If |element|'s {{HTMLElement/containerTiming}} content attribute is present, return |element|.
-3. If |element|'s {{HTMLElement/containerTimingIgnore}} content attribute is present, return null.
+2. If |element| is an {{HTMLElement}} and its {{HTMLElement/containerTiming}} content attribute is present, return |element|.
+3. If |element| is an {{HTMLElement}} and its {{HTMLElement/containerTimingIgnore}} content attribute is present, return null.
 4. If |element|'s parentElement is not null, return the result of <a>get the container root element</a> given |element|'s parentElement.
 5. Return null.
     </div>
+
+Note: The painted element can be any {{Element}}, such as an SVG or MathML element. Only HTML elements can be [=container roots=] or start an [=ignored subtree=], so the paints of SVG and MathML content count for the nearest HTML [=container root=] above it. See <a href="https://github.com/w3c/container-timing/issues/63">#63</a>.
 
 Update the Container Timing Record {#update-container-timing-record}
 -----------------------------------
 
 <div algorithm="update the container timing record">
-To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{HTMLElement}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, a boolean |isLargestContentfulPaintCandidate|, a [=/paint timing info=] |paintTimingInfo|, and an optional {{LargestContentfulPaint}} |largestContentfulPaint| (default null), perform the following steps:
+To <dfn>update the Container Timing Record</dfn> |record| given a {{Document}} |document|, a [=container root=] {{HTMLElement}} |containerRoot|, an {{Element}} |element|, a {{DOMRectReadOnly}} |enclosingRect|, a [=pending image record=] or null |imageRecord|, a boolean |isLargestContentfulPaintCandidate|, a [=/paint timing info=] |paintTimingInfo|, and an optional {{LargestContentfulPaint}} |largestContentfulPaint| (default null), perform the following steps:
 
 1. If |record|'s [=Container Timing Record/firstPaintInputOrScrollCount=] is |document|'s [=relevant global object=]'s [=Window/input or scroll count=]:
     1. Let |newCandidate| be null.
