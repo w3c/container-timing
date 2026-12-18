@@ -282,7 +282,7 @@ addEventListener("visibilitychange", () => {
 ### What Container Timing does not tell you
 
 - **Whether the container is ready.** A painted container may still be waiting for data, or for its event handlers. Combine it with your own instrumentation, or with Event Timing for responsiveness.
-- **When content outside the viewport appears.** Paints are clipped to the viewport, and a container root stops recording at the first scroll or input after it first painted, even if that paint was off-screen. A container root below the fold that painted during load is therefore not recorded when it is scrolled into view. Use Intersection Observer to know when it is seen.
+- **When content outside the viewport appears.** Paints are clipped to the viewport. Content below the fold often first paints just outside it, while the page loads or while the user scrolls towards it, which adds no area, and an element is only reported at its first paint. The scroll also stops recording for the container root. So a container root below the fold is usually not recorded when it scrolls into view. Use Intersection Observer to know when it is seen.
 - **How complete the container is.** `size` is an area in square CSS pixels, not a percentage, as the final size of the container is not known.
 
 ## Life Cycle
