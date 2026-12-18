@@ -10,13 +10,13 @@ Specifically it exposes:
 - The container’s identifier (provided by the developer via the `containertiming` attribute).
 - The total area painted in the container.
 - The time of the container's first contentful paint.
-- For the element that added the most new area in each update, and for the container's largest contentful paint, the same per-element data that Element Timing and Largest Contentful Paint expose: the element, its `id`, the image URL, load time, natural size and painted size. For the element that added the most new area, `data:` image URLs are trimmed to their first 100 characters.
-- Paint times of contentful content that Element Timing and Largest Contentful Paint don't report, such as a canvas, a video frame or an SVG, and of later paints of content the page moved or inserted again, when they add new area to the container.
+- For the element that added the most new area in each update, and for the container's largest contentful paint, the same kind of per-element data that Largest Contentful Paint exposes: the element, its `id`, the image URL, load time and painted size. It also gives the image's natural size, which scripts can already read from the image. For the element that added the most new area, `data:` image URLs are trimmed to their first 100 characters.
+- Paint times of contentful content that Largest Contentful Paint doesn't report, such as a canvas, a video frame or an SVG, and of later paints of content the page moved or inserted again, when they add new area to the container.
 - Standard PerformanceEntry metadata (e.g. timestamps relative to navigation start).
 
 The purpose of this information is to allow developers to measure rendering performance of meaningful page sections, enabling attribution of user-perceived performance to specific UI containers.
 
-The feature is intended for performance monitoring and diagnostics, similar to APIs such as Performance Timeline, LCP, and Element Timing.
+The feature is intended for performance monitoring and diagnostics, similar to APIs such as Performance Timeline, Paint Timing and LCP.
 
 ## Do features in your specification expose the minimum amount of information necessary to implement the intended functionality?
 
@@ -26,7 +26,7 @@ Container Timing exposes only:
 
 - [Timing data](https://github.com/w3c/container-timing?tab=readme-ov-file#performancecontainertiming) already observable within the document lifecycle
 - A developer-provided container identifier
-- Per-element data of the same kind that Element Timing and Largest Contentful Paint already expose, under the same rules: elements are only returned when they are exposed for paint timing (connected, in the document, and not in a shadow tree), and image timing follows the rules of those APIs
+- Per-element data of the same kind that Largest Contentful Paint already exposes, under the same rules: elements are only returned when they are exposed for paint timing (connected, in the document, and not in a shadow tree), and image timing follows the rules of Paint Timing
 - Paint times for all contentful content, which First Contentful Paint already takes into account, not only images and text. Later paints are only reported when they grow the container's painted area, and stop once the user scrolls or interacts with the page, so they reflect changes the page made itself
 - Standard [PerformanceEntry](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceEntry#instance_properties) metadata
 

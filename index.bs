@@ -39,11 +39,11 @@ urlPrefix: https://w3c.github.io/IntersectionObserver/; spec: INTERSECTION-OBSER
 Introduction {#intro}
 =====================
 
-The Container Timing API enables monitoring when annotated sections of the DOM are displayed on screen and have finished their initial paint. A developer can mark subsections of the DOM with the {{HTMLElement/containerTiming}} attribute (similar to <code>elementtiming</code> for the Element Timing API) and receive performance entries when that section has been painted for the first time.
+The Container Timing API enables monitoring when annotated sections of the DOM are displayed on screen and have finished their initial paint. A developer can mark subsections of the DOM with the {{HTMLElement/containerTiming}} attribute and receive performance entries when that section has been painted for the first time.
 
 This API allows developers to measure the timing of various components in their pages. As developers increasingly organize their applications into components, there's a growing demand to measure performance on subsections of an application or a web page.
 
-Unlike Element Timing, it is not possible for the renderer to know when a section of the DOM has finished painting (there could be future changes, asynchronous requests for new images, slow loading buttons, etc.), so this API emits candidates in the form of {{PerformanceEntry}} objects when there has been an update.
+It is not possible for the renderer to know when a section of the DOM has finished painting (there could be future changes, asynchronous requests for new images, slow loading buttons, etc.), so this API emits candidates in the form of {{PerformanceEntry}} objects when there has been an update.
 
 Motivation {#motivation}
 =========================
@@ -220,7 +220,7 @@ interface ContentfulPaint : PerformanceEntry {
 ContentfulPaint includes PaintTimingMixin;
 </pre>
 
-A {{ContentfulPaint}} describes a single element painted within a [=container root=]. It does not depend on the <code>elementtiming</code> attribute, the Element Timing processing model, or the <code>"element"</code> entry type.
+A {{ContentfulPaint}} describes a single element painted within a [=container root=]. It is built on [[PAINT-TIMING]] alone.
 
 <div dfn-for="ContentfulPaint">
 Each {{ContentfulPaint}} object has these associated concepts:
@@ -435,7 +435,7 @@ To <dfn>handle element painted for container timing</dfn> given a {{Document}} |
 7. Mark the {{Document}} as having pending container timing changes.
         </div>
 
-Note: This algorithm is invoked every time a [=contentful=] element paints, not only the first time, and for all kinds of contentful content, such as canvas, video and SVG, not only images and text. An element that moves, is transformed, or is removed and inserted again grows the [=painted region=] when it paints in an area not painted before. Only the first paint of an image or of an element's text, as reported by [[PAINT-TIMING]] to Largest Contentful Paint and Element Timing, can become the [=largest contentful paint candidate=].
+Note: This algorithm is invoked every time a [=contentful=] element paints, not only the first time, and for all kinds of contentful content, such as canvas, video and SVG, not only images and text. An element that moves, is transformed, or is removed and inserted again grows the [=painted region=] when it paints in an area not painted before. Only the first paint of an image or of an element's text, as reported by [[PAINT-TIMING]] to Largest Contentful Paint, can become the [=largest contentful paint candidate=].
 
 Note: The intersection rectangle should be computed using the <a>intersection rect algorithm</a> with the element as target and viewport as root, intersected with the visual viewport. For text nodes, the intersection rectangle is the smallest rectangle containing the border boxes of all text nodes in the <a>set of owned text nodes</a>, intersected with the visual viewport.
 
@@ -598,7 +598,7 @@ Information Exposure {#information-exposure}
 
 Most information provided by this API can already be estimated through existing APIs:
 
-- [[ELEMENT-TIMING]] returns first rendering time for annotated images and text (see [[ELEMENT-TIMING#sec-security]]).
+- [[LARGEST-CONTENTFUL-PAINT]] returns the rendering time and the same kind of per-element data for the largest image or text of the page (see [[LARGEST-CONTENTFUL-PAINT#sec-security]]).
 - [[PAINT-TIMING]]'s first contentful paint already takes into account all [=contentful=] content, such as canvas, video and SVG, not only images and text.
 - Later paints of the same content are caused by changes the document makes itself, such as moving, transforming or inserting it again. They are only reported when they grow the [=painted region=], and a [=container root=] stops recording them once the user scrolls or interacts with the document.
 - [[PAINT-TIMING]] provides the underlying {{PaintTimingMixin}} timestamps, image load timing, and DOM/frame exposure checks (see [[PAINT-TIMING#sec-security]]).
