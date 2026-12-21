@@ -30,8 +30,7 @@ urlPrefix: https://w3c.github.io/largest-contentful-paint/; spec: LARGEST-CONTEN
     type: dfn; url: #largest-contentful-paint-candidate; text: largest contentful paint candidate;
     type: dfn; url: #compute-a-new-largest-contentful-paint-candidate; text: compute a new largest contentful paint candidate;
     type: dfn; url: #create-a-largestcontentfulpaint-entry; text: create a LargestContentfulPaint entry;
-urlPrefix: https://w3c.github.io/element-timing/; spec: ELEMENT-TIMING;
-    type: dfn; url: #report-element-timing; text: report element timing;
+    type: dfn; url: #report-largest-contentful-paint; text: report largest contentful paint;
 urlPrefix: https://w3c.github.io/IntersectionObserver/; spec: INTERSECTION-OBSERVER;
     type: dfn; url: #calculate-intersection-rect-algo; text: intersection rect algorithm;
 </pre>
@@ -296,10 +295,12 @@ Modifications to the Paint Timing specification {#modifications-to-paint-timing}
 
 We modify the [=mark paint timing=] algorithm as follows.
 
-Right after the step that runs [=report element timing=], we add the following steps:
+Right after the step that runs [=report largest contentful paint=], we add the following steps:
 
 1. For each [=contentful=] element that painted in this rendering update, and for each image, text or other contentful content of the element that painted, run [=handle element painted for container timing=] given |document|, <var ignore="">paintTimingInfo</var>, the element, its intersection rectangle, the [=pending image record=] of the image, or null if the content is not an image, and true if the content is an image whose [=pending image record=] is in <var ignore="">paintedImages</var> or the text of an element in <var ignore="">paintedTextNodes</var>, and false otherwise.
 2. Run [=emit container timing entries=] given |document|.
+
+Issue: [[PAINT-TIMING]] does not yet define the list of all contentful content that painted in a rendering update: <var ignore="">paintedImages</var> and <var ignore="">paintedTextNodes</var> only hold images that finished loading and text painted for the first time. The plan is for [=mark paint timing=] to build that list, and to call Container Timing once with it, <var ignore="">paintedImages</var> and <var ignore="">paintedTextNodes</var>. Container Timing would then update the [=painted region=] from the list of all contentful paints, and the [=largest contentful paint candidate=] from <var ignore="">paintedImages</var> and <var ignore="">paintedTextNodes</var>, in two separate steps. See <a href="https://github.com/w3c/paint-timing/issues/136">w3c/paint-timing#136</a>.
 
 Note: [=Flush paint timings=] passes the {{PerformanceContainerTiming}} entries to [=flush container timing entries=] instead of queuing them itself.
 
@@ -435,7 +436,7 @@ To <dfn>handle element painted for container timing</dfn> given a {{Document}} |
 7. Mark the {{Document}} as having pending container timing changes.
         </div>
 
-Note: This algorithm is invoked every time a [=contentful=] element paints, not only the first time, and for all kinds of contentful content, such as canvas, video and SVG, not only images and text. An element that moves, is transformed, or is removed and inserted again grows the [=painted region=] when it paints in an area not painted before. Only the first paint of an image or of an element's text, as reported by [[PAINT-TIMING]] to Largest Contentful Paint and Element Timing, can become the [=largest contentful paint candidate=].
+Note: This algorithm is invoked every time a [=contentful=] element paints, not only the first time, and for all kinds of contentful content, such as canvas, video and SVG, not only images and text. An element that moves, is transformed, or is removed and inserted again grows the [=painted region=] when it paints in an area not painted before. Only the first paint of an image or of an element's text, as reported by [[PAINT-TIMING]] to Largest Contentful Paint, can become the [=largest contentful paint candidate=].
 
 Note: The intersection rectangle should be computed using the <a>intersection rect algorithm</a> with the element as target and viewport as root, intersected with the visual viewport. For text nodes, the intersection rectangle is the smallest rectangle containing the border boxes of all text nodes in the <a>set of owned text nodes</a>, intersected with the visual viewport.
 
