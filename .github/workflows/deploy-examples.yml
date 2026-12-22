@@ -6,8 +6,18 @@ name: Deploy examples
 # The spec is deployed to the gh-pages branch by gh-pages.yml (spec-prod), which
 # does not remove files it did not generate, so the folders deployed here are
 # kept. Each deploy below only replaces its own target folder.
+#
+# Only a push or a manual run on main deploys. Pull requests, and manual runs
+# on other branches, only run the build, to catch errors before they land.
 
 on:
+  pull_request:
+    paths:
+      - "examples/**"
+      - "demo-overlays/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-examples.yml"
   push:
     branches: ["main"]
     paths:
@@ -18,8 +28,11 @@ on:
       - ".github/workflows/deploy-examples.yml"
   workflow_dispatch:
 
+# Deploys share the gh-pages group with gh-pages.yml, so that they don't push
+# to the gh-pages branch at the same time. Runs that only build get their own
+# group.
 concurrency:
-  group: deploy-examples
+  group: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'gh-pages' || format('{0}-{1}', github.workflow, github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -42,6 +55,7 @@ jobs:
           npm run build
 
       - name: Deploy examples
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
@@ -49,6 +63,7 @@ jobs:
           target-folder: examples
 
       - name: Deploy overlays
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
