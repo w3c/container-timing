@@ -18,6 +18,11 @@
 1. [Goals](#goals)
 1. [Objectives](#goals)
 1. [Using The API](#using-the-api)
+1. [Good practices](#good-practices)
+   1. [Skeletons and placeholders](#skeletons-and-placeholders)
+   1. [Choosing container roots](#choosing-container-roots)
+   1. [Which value to report](#which-value-to-report)
+   1. [What Container Timing does not tell you](#what-container-timing-does-not-tell-you)
 1. [Life Cycle](#life-cycle)
 1. [Non Goals](#non-goals)
    1. [LCP Integration](#lcp-integration)
@@ -211,6 +216,77 @@ If you want wish to ignore parts of the DOM tree you are monitoring, you can add
 
 A container root inside an ignored subtree still gets its own entries, but its paints don't count for the container roots above the ignored element. Likewise, an element with both `containertiming` and `containertimingignore` gets its own entries, but its paints don't count for the container roots above it.
 
+## Good practices
+
+Several of these practices come from early users of the origin trial: see Harry Roberts' [Measuring Component Performance with the Container Timing API](https://csswizardry.com/2026/07/meaasuring-component-performance-with-the-container-timing-api/) and RUMvision's [Container Timing: measuring when components actually appear](https://www.rumvision.com/blog/container-timing-measuring-when-components-actually-appear/). Both describe the origin trial's entry shape; see [the changes after the origin trial](./ORIGIN_TRIAL.md#changes-after-the-origin-trial) for the current names.
+
+### Skeletons and placeholders
+
+Many pages show a skeleton or placeholder while content loads. Whether that counts towards a container depends on what it is made of. Container Timing counts every paint of contentful content: images (including CSS `url()` backgrounds), text, video, canvas, SVG and so on.
+
+- **CSS skeletons are ignored.** Solid colours, gradients (animated or not), borders, outlines and shadows are not contentful. A skeleton built from them produces no entries, so the container's first entry, and its `firstContentfulPaint`, come from the real content. See the [skeleton example](./examples/skeleton-layout/).
+- **SVG and canvas skeletons count.** An inline `<svg>` that draws the placeholder shapes, as some skeleton libraries do, or a `<canvas>`, is contentful, so it grows `size` and starts `firstContentfulPaint`. Mark it with `containertimingignore`, or build the skeleton with CSS.
+- **Placeholder images count.** Blurred previews, solid-colour images and animated image spinners are images, so they grow `size` and start `firstContentfulPaint`. If the real image later paints in the same place, it adds no new area, so it creates no new entry; only `largestContentfulPaint` changes ([#78](https://github.com/w3c/container-timing/issues/78)). Mark placeholder images with `containertimingignore`:
+
+  ```html
+  <div containertiming="article">
+    <img containertimingignore class="placeholder" src="preview.jpg" />
+  </div>
+  ```
+
+  If the placeholder and the real image are the same `<img>`, remove the attribute in the same task that changes `src`, so the real image is not painted while still ignored:
+
+  ```js
+  img.removeAttribute("containertimingignore");
+  img.src = "full.jpg";
+  ```
+
+- **Placeholder text counts.** A "Loading…" message inside the container is text, and is reported. Put it outside the container root, or mark it with `containertimingignore`.
+
+### Choosing container roots
+
+- **Mark a few meaningful regions.** Put one container root around a list of results rather than one on each card, and avoid the whole application root or `<main>`, where unrelated updates mix.
+- **Ignore what is not part of the content.** Buttons and other controls, ads and decorative parts can be left out with `containertimingignore`.
+- **Ignore animated and moving content.** Every paint into an area not painted before grows the container, so carousels, marquees, content that slides in, and canvas or video animations keep growing `size` and moving `startTime`. Mark them with `containertimingignore`, or keep them outside the container root.
+- **Put `containertiming` on an element that stays.** Removing a container root, or changing its identifier, ends its record: `performance.getContainerTiming(root)` returns `null` and a later paint starts a new one. If a skeleton is replaced by a different element, put the attribute on a wrapper that holds both.
+- **Set the attribute before the element is inserted.** Paints that happened before the element became a container root are not reported. If that content paints again, it grows `size`, but it never becomes the `largestContentfulPaint`.
+- **Use the identifier to label what you report.** While a container root is connected, `rootElement` tells its entries apart. Once it is removed, `rootElement` is `null`, and only `identifier` is left. It is also what analytics can store, as an element cannot be sent in a beacon.
+- **Read the result before the user interacts.** Each container root stops recording at the first scroll or input after it first painted, as later paints are likely caused by that input rather than by loading.
+
+### Which value to report
+
+Each entry describes the container so far, so entries are updates rather than separate results: keep the latest one for each container root. It answers three questions:
+
+- **When did the container start showing content?** `firstContentfulPaint.startTime`.
+- **When did its main content paint?** `largestContentfulPaint.startTime`. This is the best default. Like Largest Contentful Paint, it only changes when a larger candidate paints, it leaves out low-entropy placeholders, and on `<body>` it has the same value as the page's LCP, unless the user scrolled or interacted before `<body>` first painted. It is `null` until the container paints such a candidate.
+- **When did it last grow?** `startTime`. Late lazy-loaded images, ads, moving content and small paints keep moving it, so it is better for diagnosis, together with `largestNewElementPaint`, than as the main metric.
+
+As with LCP, report the values when the page is hidden. A buffered observer also receives the entries queued before it was created, so keep the latest one for each identifier:
+
+```js
+const latest = new Map();
+new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) latest.set(entry.identifier, entry);
+}).observe({ type: "container", buffered: true });
+
+addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "hidden") return;
+  const report = [...latest.values()].map((entry) => ({
+    identifier: entry.identifier,
+    firstContentfulPaint: entry.firstContentfulPaint.startTime,
+    largestContentfulPaint: entry.largestContentfulPaint?.startTime ?? null,
+    lastPaint: entry.startTime,
+  }));
+  navigator.sendBeacon("/rum", JSON.stringify(report));
+});
+```
+
+### What Container Timing does not tell you
+
+- **Whether the container is ready.** A painted container may still be waiting for data, or for its event handlers. Combine it with your own instrumentation, or with Event Timing for responsiveness.
+- **When content outside the viewport appears.** Paints are clipped to the viewport. Content just below the fold is often painted while the page loads, outside the viewport. That adds no area, but it starts recording for the container root, and the scroll that later brings it into view stops it. Content further down may only paint after the scroll, and is then recorded until the next scroll or input. So whether a container root below the fold is recorded depends on how far down it is and on how the user scrolls. Use Intersection Observer to know when it is seen.
+- **How complete the container is.** `size` is an area in square CSS pixels, not a percentage, as the final size of the container is not known.
+
 ## Life Cycle
 
 <picture>
@@ -340,6 +416,9 @@ TPAC 2026:
 - [Element Timing for Text](https://docs.google.com/document/d/1xhPJnXf0Nqsi8cBFrlzBuHavirOVZBd8TqdD_OyrDGw/edit)
 - [Element Timing Implementation Proposal](https://docs.google.com/document/d/1BvHknbj3T-fUuj4RxHF8qGRNxbswtBqUjKiPx7iLXCc/edit#heading=h.sgo0q1rfaa9b)
 - [Container Timing: Measuring Web Components Performance](https://blogs.igalia.com/dape/2026/02/10/container-timing-measuring-web-components-performance/)
+- [Container Timing origin trial | Chrome for Developers](https://developer.chrome.com/blog/container-timing-origin-trial)
+- [Measuring Component Performance with the Container Timing API | Harry Roberts](https://csswizardry.com/2026/07/meaasuring-component-performance-with-the-container-timing-api/)
+- [Container Timing: measuring when components actually appear | RUMvision](https://www.rumvision.com/blog/container-timing-measuring-when-components-actually-appear/)
 
 ## References & acknowledgements
 
