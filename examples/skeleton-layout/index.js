@@ -1,3 +1,5 @@
+import { showContainerTimingEntry } from "../../demo-overlays/demo-overlays.js";
+
 // Enable verbose logs
 window.ctDebug = true;
 
@@ -5,6 +7,7 @@ const observer = new PerformanceObserver((list) => {
   const entries = list.getEntries();
   entries.forEach((e) => {
     console.log(e);
+    showContainerTimingEntry(e);
   });
 });
 observer.observe({ type: "container", buffered: true });

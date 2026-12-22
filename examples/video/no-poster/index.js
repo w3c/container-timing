@@ -1,6 +1,11 @@
+import { showContainerTimingEntry } from "../../../demo-overlays/demo-overlays.js";
+
 const observer = new PerformanceObserver((list) => {
   list.getEntries().forEach((entry) => {
     console.log(entry);
+    if (entry.entryType === "container") {
+      showContainerTimingEntry(entry);
+    }
   });
 });
 
