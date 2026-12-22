@@ -1,0 +1,53 @@
+.ct-box {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 2147483647;
+  border: 2px solid var(--ct-color);
+  transition: opacity 0.5s;
+}
+
+.ct-root {
+  border: 1px dashed var(--ct-color);
+}
+
+.ct-lcp {
+  border-width: 4px;
+  background-color: color-mix(in srgb, var(--ct-color) 12%, transparent);
+}
+
+.ct-fading {
+  opacity: 0;
+}
+
+.ct-label {
+  position: absolute;
+  left: -2px;
+  height: 18px;
+  padding: 0 4px;
+  font:
+    12px/18px system-ui,
+    sans-serif;
+  white-space: nowrap;
+  color: white;
+  background-color: var(--ct-color);
+}
+
+.ct-root > .ct-label {
+  left: -1px;
+  opacity: 0.85;
+}
+
+.ct-notice {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2147483647;
+  padding: 4px 8px;
+  pointer-events: none;
+  font:
+    12px/18px system-ui,
+    sans-serif;
+  color: white;
+  background-color: #8a4b00;
+}
