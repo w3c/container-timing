@@ -5,9 +5,9 @@
   <title>Container Timing API</title>
   <meta content="ED" name="w3c-status">
   <link href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED" rel="stylesheet">
-  <meta content="Bikeshed version 88d7408cd, updated Thu Dec 10 22:35:56 2026 +0000" name="generator">
+  <meta content="Bikeshed version b7db7e507, updated Mon Dec 21 19:47:47 2026 -0800" name="generator">
   <link href="https://w3c.github.io/container-timing/" rel="canonical">
-  <meta content="c6a2684c9cff01e6bc028474cb733538dab7ca3a" name="revision">
+  <meta content="ea3fced75cfd61cce0f632445d10b9c0ba7d022a" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>/* Boilerplate: style-autolinks */
@@ -711,7 +711,7 @@ var[data-var-color="6"] { --var-vg: #FFBCF2; }
 </p>
    <h1 class="no-ref p-name" id="title">Container Timing API</h1>
    <p id="w3c-state"><a href="https://www.w3.org/standards/types/#ED">Editor’s Draft</a>,
-    <time class="dt-updated" datetime="2026-12-21">21 December 2026</time></p>
+    <time class="dt-updated" datetime="2026-12-22">22 December 2026</time></p>
    <details open>
     <summary>More details about this document</summary>
     <div data-fill-with="spec-metadata">
@@ -825,9 +825,9 @@ var[data-var-color="6"] { --var-vg: #FFBCF2; }
   </nav>
   <main>
    <h2 class="heading settled" data-level="1" id="intro"><span class="secno">1. </span><span class="content">Introduction</span><a class="self-link" href="#intro"></a></h2>
-   <p>The Container Timing API enables monitoring when annotated sections of the DOM are displayed on screen and have finished their initial paint. A developer can mark subsections of the DOM with the <code class="idl"><a data-link-type="idl" href="#dom-htmlelement-containertiming" id="ref-for-dom-htmlelement-containertiming">containerTiming</a></code> attribute (similar to <code>elementtiming</code> for the Element Timing API) and receive performance entries when that section has been painted for the first time.</p>
+   <p>The Container Timing API enables monitoring when annotated sections of the DOM are displayed on screen and have finished their initial paint. A developer can mark subsections of the DOM with the <code class="idl"><a data-link-type="idl" href="#dom-htmlelement-containertiming" id="ref-for-dom-htmlelement-containertiming">containerTiming</a></code> attribute and receive performance entries when that section has been painted for the first time.</p>
    <p>This API allows developers to measure the timing of various components in their pages. As developers increasingly organize their applications into components, there’s a growing demand to measure performance on subsections of an application or a web page.</p>
-   <p>Unlike Element Timing, it is not possible for the renderer to know when a section of the DOM has finished painting (there could be future changes, asynchronous requests for new images, slow loading buttons, etc.), so this API emits candidates in the form of <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/performance-timeline/#performanceentry" id="ref-for-performanceentry">PerformanceEntry</a></code> objects when there has been an update.</p>
+   <p>It is not possible for the renderer to know when a section of the DOM has finished painting (there could be future changes, asynchronous requests for new images, slow loading buttons, etc.), so this API emits candidates in the form of <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/performance-timeline/#performanceentry" id="ref-for-performanceentry">PerformanceEntry</a></code> objects when there has been an update.</p>
    <h2 class="heading settled" data-level="2" id="motivation"><span class="secno">2. </span><span class="content">Motivation</span><a class="self-link" href="#motivation"></a></h2>
    <p>Developers want to measure when subsections of the DOM have been painted, such as tables, widgets, or other components, so they can track paint times and submit them to analytics. Current Web APIs don’t adequately support this:</p>
    <ul>
@@ -981,7 +981,7 @@ interface <dfn class="dfn-paneled idl-code" data-dfn-type="interface" data-expor
 
 <a data-link-type="idl-name" href="#contentfulpaint" id="ref-for-contentfulpaint④">ContentfulPaint</a> includes <a data-link-type="idl-name" href="https://w3c.github.io/paint-timing/#painttimingmixin" id="ref-for-painttimingmixin①">PaintTimingMixin</a>;
 </pre>
-   <p>A <code class="idl"><a data-link-type="idl" href="#contentfulpaint" id="ref-for-contentfulpaint⑤">ContentfulPaint</a></code> describes a single element painted within a <a data-link-type="dfn" href="#container-root" id="ref-for-container-root④">container root</a>. It does not depend on the <code>elementtiming</code> attribute, the Element Timing processing model, or the <code>"element"</code> entry type.</p>
+   <p>A <code class="idl"><a data-link-type="idl" href="#contentfulpaint" id="ref-for-contentfulpaint⑤">ContentfulPaint</a></code> describes a single element painted within a <a data-link-type="dfn" href="#container-root" id="ref-for-container-root④">container root</a>. It is built on <a data-link-type="biblio" href="#biblio-paint-timing" title="Paint Timing">[PAINT-TIMING]</a> alone.</p>
    <div>
     
 Each <code class="idl"><a data-link-type="idl" href="#contentfulpaint" id="ref-for-contentfulpaint⑥">ContentfulPaint</a></code> object has these associated concepts:
@@ -1451,7 +1451,7 @@ To <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="flush-container-
    <p>Most information provided by this API can already be estimated through existing APIs:</p>
    <ul>
     <li data-md>
-     <p><a data-link-type="biblio" href="#biblio-element-timing" title="Element Timing API">[ELEMENT-TIMING]</a> returns first rendering time for annotated images and text (see <a href="https://w3c.github.io/element-timing/#sec-security"><cite>Element Timing API</cite> § 4 Security &amp; privacy considerations</a>).</p>
+     <p><a data-link-type="biblio" href="#biblio-largest-contentful-paint" title="Largest Contentful Paint">[LARGEST-CONTENTFUL-PAINT]</a> returns the rendering time and the same kind of per-element data for the largest image or text of the page (see <a href="https://w3c.github.io/largest-contentful-paint/#sec-security"><cite>Largest Contentful Paint</cite> § 5 Security &amp; privacy considerations</a>).</p>
     <li data-md>
      <p><a data-link-type="biblio" href="#biblio-paint-timing" title="Paint Timing">[PAINT-TIMING]</a>’s first contentful paint already takes into account all <a data-link-type="dfn" href="https://w3c.github.io/paint-timing/#contentful" id="ref-for-contentful③">contentful</a> content, such as canvas, video and SVG, not only images and text.</p>
     <li data-md>
@@ -1793,8 +1793,6 @@ To <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="flush-container-
   <dl>
    <dt id="biblio-dom">[DOM]
    <dd>Anne van Kesteren. <a href="https://dom.spec.whatwg.org/"><cite>DOM Standard</cite></a>. Living Standard. URL: <a href="https://dom.spec.whatwg.org/">https://dom.spec.whatwg.org/</a>
-   <dt id="biblio-element-timing">[ELEMENT-TIMING]
-   <dd><a href="https://w3c.github.io/element-timing/"><cite>Element Timing API</cite></a>. Editor's Draft. URL: <a href="https://w3c.github.io/element-timing/">https://w3c.github.io/element-timing/</a>
    <dt id="biblio-geometry-1">[GEOMETRY-1]
    <dd>Sebastian Zartner; Yehonatan Daniv. <a href="https://drafts.csswg.org/geometry/"><cite>Geometry Interfaces Module Level 1</cite></a>. URL: <a href="https://drafts.csswg.org/geometry/">https://drafts.csswg.org/geometry/</a>
    <dt id="biblio-hr-time">[HR-TIME]
